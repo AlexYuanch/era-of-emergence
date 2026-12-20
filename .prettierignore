@@ -1,0 +1,7 @@
+node_modules/
+output/
+dist/
+coverage/
+public/
+package-lock.json
+**/*.md

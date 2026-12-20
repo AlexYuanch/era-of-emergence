@@ -1,0 +1,46 @@
+{
+  "name": "era-of-emergence",
+  "version": "1.0.0",
+  "description": "Era of Emergence · 涌现纪元 · A turn-based AI startup game. 从第一张显卡，到通用人工智能。",
+  "homepage": "https://alexyuanch.github.io/era-of-emergence/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AlexYuanch/era-of-emergence.git"
+  },
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview",
+    "test": "tsx --test tests/*.test.ts src/history/*.test.ts",
+    "balance": "tsx scripts/balance.ts",
+    "smoke": "node --import tsx scripts/smoke.mjs",
+    "stress": "tsx scripts/stress.ts",
+    "notices": "node scripts/notices.mjs",
+    "standalone": "node scripts/standalone.mjs"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "5.3.2",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "lucide-react": "1.94.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "playwright": "1.66.1",
+    "prettier": "3.10.3",
+    "tsx": "4.23.16",
+    "typescript": "6.0.3",
+    "vite": "8.4.4"
+  }
+}
