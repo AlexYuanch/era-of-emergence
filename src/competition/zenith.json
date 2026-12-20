@@ -1,0 +1,1039 @@
+{
+  "format": "eoe-1",
+  "expansionAt": 0,
+  "historical": true,
+  "seed": 20170612,
+  "expert": false,
+  "company": "Zenith",
+  "actions": [
+    {
+      "type": "fleet",
+      "fleet": {
+        "gpu": "1080ti",
+        "count": 4,
+        "ram": 32,
+        "cloud": false
+      }
+    },
+    {
+      "type": "train",
+      "name": "",
+      "plan": {
+        "route": "dense",
+        "params": 0.16,
+        "tokens": 3.2,
+        "context": 512,
+        "data": "web",
+        "parallel": "dp"
+      }
+    },
+    {
+      "type": "research",
+      "id": "bpe"
+    },
+    {
+      "type": "focus",
+      "focus": "research"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "choice",
+      "option": 1
+    },
+    {
+      "type": "deploy",
+      "id": 1,
+      "channel": "open",
+      "pricing": 0.85
+    },
+    {
+      "type": "audit"
+    },
+    {
+      "type": "research",
+      "id": "checkpoint"
+    },
+    {
+      "type": "focus",
+      "focus": "research"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "capital",
+      "order": {
+        "type": "raise",
+        "id": "scale"
+      }
+    },
+    {
+      "type": "staff",
+      "team": 3
+    },
+    {
+      "type": "audit"
+    },
+    {
+      "type": "focus",
+      "focus": "research"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "choice",
+      "option": 1
+    },
+    {
+      "type": "staff",
+      "team": 4
+    },
+    {
+      "type": "audit"
+    },
+    {
+      "type": "research",
+      "id": "ddp"
+    },
+    {
+      "type": "focus",
+      "focus": "research"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "choice",
+      "option": 0
+    },
+    {
+      "type": "capital",
+      "order": {
+        "type": "raise",
+        "id": "scale"
+      }
+    },
+    {
+      "type": "fleet",
+      "fleet": {
+        "gpu": "v100",
+        "count": 8,
+        "ram": 64,
+        "cloud": false
+      }
+    },
+    {
+      "type": "train",
+      "name": "",
+      "plan": {
+        "route": "dense",
+        "params": 0.6,
+        "tokens": 12,
+        "context": 1024,
+        "data": "curated",
+        "parallel": "shard"
+      }
+    },
+    {
+      "type": "focus",
+      "focus": "research"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "deploy",
+      "id": 2,
+      "channel": "open",
+      "pricing": 0.85
+    },
+    {
+      "type": "audit"
+    },
+    {
+      "type": "research",
+      "id": "causal"
+    },
+    {
+      "type": "focus",
+      "focus": "research"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "choice",
+      "option": 0
+    },
+    {
+      "type": "staff",
+      "team": 5
+    },
+    {
+      "type": "audit"
+    },
+    {
+      "type": "research",
+      "id": "mixed"
+    },
+    {
+      "type": "focus",
+      "focus": "research"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "research",
+      "id": "filter"
+    },
+    {
+      "type": "research",
+      "id": "finetune"
+    },
+    {
+      "type": "research",
+      "id": "pipeline"
+    },
+    {
+      "type": "focus",
+      "focus": "research"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "choice",
+      "option": 1
+    },
+    {
+      "type": "capital",
+      "order": {
+        "type": "raise",
+        "id": "scale"
+      }
+    },
+    {
+      "type": "fleet",
+      "fleet": {
+        "gpu": "v100",
+        "count": 16,
+        "ram": 64,
+        "cloud": false
+      }
+    },
+    {
+      "type": "train",
+      "name": "",
+      "plan": {
+        "route": "dense",
+        "params": 1.2,
+        "tokens": 24,
+        "context": 1024,
+        "data": "curated",
+        "parallel": "shard"
+      }
+    },
+    {
+      "type": "focus",
+      "focus": "research"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "deploy",
+      "id": 3,
+      "channel": "open",
+      "pricing": 0.85
+    },
+    {
+      "type": "staff",
+      "team": 8
+    },
+    {
+      "type": "focus",
+      "focus": "research"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "research",
+      "id": "zero"
+    },
+    {
+      "type": "research",
+      "id": "multilingual"
+    },
+    {
+      "type": "focus",
+      "focus": "research"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "charter",
+      "charter": "academy"
+    },
+    {
+      "type": "project",
+      "path": "ecosystem",
+      "site": 0
+    },
+    {
+      "type": "research",
+      "id": "swiglu"
+    },
+    {
+      "type": "focus",
+      "focus": "research"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "choice",
+      "option": 1
+    },
+    {
+      "type": "capital",
+      "order": {
+        "type": "raise",
+        "id": "scale"
+      }
+    },
+    {
+      "type": "staff",
+      "team": 12
+    },
+    {
+      "type": "train",
+      "name": "",
+      "plan": {
+        "route": "dense",
+        "params": 3,
+        "tokens": 60,
+        "context": 1024,
+        "data": "curated",
+        "parallel": "zero"
+      }
+    },
+    {
+      "type": "research",
+      "id": "retrieve"
+    },
+    {
+      "type": "focus",
+      "focus": "research"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "deploy",
+      "id": 4,
+      "channel": "open",
+      "pricing": 0.85
+    },
+    {
+      "type": "project",
+      "path": "science",
+      "site": 0
+    },
+    {
+      "type": "research",
+      "id": "moe"
+    },
+    {
+      "type": "focus",
+      "focus": "research"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "choice",
+      "option": 1
+    },
+    {
+      "type": "fleet",
+      "fleet": {
+        "gpu": "a100",
+        "count": 64,
+        "ram": 128,
+        "cloud": false
+      }
+    },
+    {
+      "type": "focus",
+      "focus": "sales"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "choice",
+      "option": 1
+    },
+    {
+      "type": "staff",
+      "team": 19
+    },
+    {
+      "type": "project",
+      "path": "commerce",
+      "site": 0
+    },
+    {
+      "type": "focus",
+      "focus": "sales"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "train",
+      "name": "",
+      "plan": {
+        "route": "dense",
+        "params": 7,
+        "tokens": 140,
+        "context": 2048,
+        "data": "curated",
+        "parallel": "zero"
+      }
+    },
+    {
+      "type": "research",
+      "id": "rope"
+    },
+    {
+      "type": "focus",
+      "focus": "sales"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "choice",
+      "option": 0
+    },
+    {
+      "type": "deploy",
+      "id": 5,
+      "channel": "open",
+      "pricing": 0.85
+    },
+    {
+      "type": "capital",
+      "order": {
+        "type": "raise",
+        "id": "ipo"
+      }
+    },
+    {
+      "type": "research",
+      "id": "dedup"
+    },
+    {
+      "type": "research",
+      "id": "sft"
+    },
+    {
+      "type": "focus",
+      "focus": "sales"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "choice",
+      "option": 0
+    },
+    {
+      "type": "staff",
+      "team": 29
+    },
+    {
+      "type": "fleet",
+      "fleet": {
+        "gpu": "a100",
+        "count": 256,
+        "ram": 128,
+        "cloud": false
+      }
+    },
+    {
+      "type": "research",
+      "id": "code"
+    },
+    {
+      "type": "campaign"
+    },
+    {
+      "type": "focus",
+      "focus": "sales"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "research",
+      "id": "scale"
+    },
+    {
+      "type": "research",
+      "id": "cot"
+    },
+    {
+      "type": "research",
+      "id": "rlhf"
+    },
+    {
+      "type": "campaign"
+    },
+    {
+      "type": "focus",
+      "focus": "sales"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "choice",
+      "option": 0
+    },
+    {
+      "type": "train",
+      "name": "",
+      "plan": {
+        "route": "dense",
+        "params": 12,
+        "tokens": 240,
+        "context": 4096,
+        "data": "curated",
+        "parallel": "zero"
+      }
+    },
+    {
+      "type": "research",
+      "id": "flash"
+    },
+    {
+      "type": "campaign"
+    },
+    {
+      "type": "focus",
+      "focus": "sales"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "deploy",
+      "id": 6,
+      "channel": "open",
+      "pricing": 0.85
+    },
+    {
+      "type": "staff",
+      "team": 46
+    },
+    {
+      "type": "research",
+      "id": "quant"
+    },
+    {
+      "type": "campaign"
+    },
+    {
+      "type": "focus",
+      "focus": "sales"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "charter",
+      "charter": "community"
+    },
+    {
+      "type": "choice",
+      "option": 1
+    },
+    {
+      "type": "project",
+      "path": "ecosystem",
+      "site": 0
+    },
+    {
+      "type": "research",
+      "id": "fp8"
+    },
+    {
+      "type": "research",
+      "id": "synthetic"
+    },
+    {
+      "type": "campaign"
+    },
+    {
+      "type": "focus",
+      "focus": "sales"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "choice",
+      "option": 0
+    },
+    {
+      "type": "fleet",
+      "fleet": {
+        "gpu": "h100",
+        "count": 1024,
+        "ram": 128,
+        "cloud": false
+      }
+    },
+    {
+      "type": "train",
+      "name": "",
+      "plan": {
+        "route": "dense",
+        "params": 20,
+        "tokens": 400,
+        "context": 4096,
+        "data": "curated",
+        "parallel": "zero"
+      }
+    },
+    {
+      "type": "research",
+      "id": "speculate"
+    },
+    {
+      "type": "campaign"
+    },
+    {
+      "type": "focus",
+      "focus": "sales"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "choice",
+      "option": 0
+    },
+    {
+      "type": "deploy",
+      "id": 7,
+      "channel": "open",
+      "pricing": 0.85
+    },
+    {
+      "type": "staff",
+      "team": 71
+    },
+    {
+      "type": "project",
+      "path": "commerce",
+      "site": 0
+    },
+    {
+      "type": "focus",
+      "focus": "sales"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "choice",
+      "option": 0
+    },
+    {
+      "type": "research",
+      "id": "gqa"
+    },
+    {
+      "type": "research",
+      "id": "paging"
+    },
+    {
+      "type": "research",
+      "id": "verify"
+    },
+    {
+      "type": "campaign"
+    },
+    {
+      "type": "focus",
+      "focus": "sales"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "choice",
+      "option": 1
+    },
+    {
+      "type": "fleet",
+      "fleet": {
+        "gpu": "h100",
+        "count": 4096,
+        "ram": 128,
+        "cloud": false
+      }
+    },
+    {
+      "type": "train",
+      "name": "",
+      "plan": {
+        "route": "dense",
+        "params": 35,
+        "tokens": 700,
+        "context": 4096,
+        "data": "curated",
+        "parallel": "zero"
+      }
+    },
+    {
+      "type": "project",
+      "path": "science",
+      "site": 0
+    },
+    {
+      "type": "research",
+      "id": "dpo"
+    },
+    {
+      "type": "focus",
+      "focus": "sales"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "deploy",
+      "id": 8,
+      "channel": "open",
+      "pricing": 0.85
+    },
+    {
+      "type": "staff",
+      "team": 111
+    },
+    {
+      "type": "research",
+      "id": "grpo"
+    },
+    {
+      "type": "campaign"
+    },
+    {
+      "type": "focus",
+      "focus": "sales"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "choice",
+      "option": 0
+    },
+    {
+      "type": "fleet",
+      "fleet": {
+        "gpu": "h200",
+        "count": 8192,
+        "ram": 128,
+        "cloud": false
+      }
+    },
+    {
+      "type": "research",
+      "id": "experts"
+    },
+    {
+      "type": "campaign"
+    },
+    {
+      "type": "focus",
+      "focus": "sales"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "train",
+      "name": "",
+      "plan": {
+        "route": "moe",
+        "params": 72,
+        "tokens": 720,
+        "context": 16384,
+        "data": "curated",
+        "parallel": "zero"
+      }
+    },
+    {
+      "type": "research",
+      "id": "mla"
+    },
+    {
+      "type": "research",
+      "id": "reasoning"
+    },
+    {
+      "type": "research",
+      "id": "curriculum"
+    },
+    {
+      "type": "focus",
+      "focus": "sales"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "charter",
+      "charter": "community"
+    },
+    {
+      "type": "deploy",
+      "id": 9,
+      "channel": "open",
+      "pricing": 0.85
+    },
+    {
+      "type": "staff",
+      "team": 172
+    },
+    {
+      "type": "project",
+      "path": "ecosystem",
+      "site": 0
+    },
+    {
+      "type": "campaign"
+    },
+    {
+      "type": "focus",
+      "focus": "sales"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "choice",
+      "option": 2
+    },
+    {
+      "type": "fleet",
+      "fleet": {
+        "gpu": "b200",
+        "count": 16384,
+        "ram": 128,
+        "cloud": false
+      }
+    },
+    {
+      "type": "campaign"
+    },
+    {
+      "type": "focus",
+      "focus": "sales"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "choice",
+      "option": 0
+    },
+    {
+      "type": "train",
+      "name": "",
+      "plan": {
+        "route": "moe",
+        "params": 160,
+        "tokens": 1600,
+        "context": 16384,
+        "data": "curated",
+        "parallel": "zero"
+      }
+    },
+    {
+      "type": "campaign"
+    },
+    {
+      "type": "focus",
+      "focus": "sales"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "choice",
+      "option": 0
+    },
+    {
+      "type": "deploy",
+      "id": 10,
+      "channel": "open",
+      "pricing": 0.85
+    },
+    {
+      "type": "staff",
+      "team": 269
+    },
+    {
+      "type": "project",
+      "path": "science",
+      "site": 0
+    },
+    {
+      "type": "research",
+      "id": "sparse"
+    },
+    {
+      "type": "focus",
+      "focus": "sales"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "choice",
+      "option": 0
+    },
+    {
+      "type": "fleet",
+      "fleet": {
+        "gpu": "b300",
+        "count": 65536,
+        "ram": 128,
+        "cloud": false
+      }
+    },
+    {
+      "type": "campaign"
+    },
+    {
+      "type": "focus",
+      "focus": "sales"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "train",
+      "name": "",
+      "plan": {
+        "route": "moe",
+        "params": 300,
+        "tokens": 3000,
+        "context": 16384,
+        "data": "curated",
+        "parallel": "zero"
+      }
+    },
+    {
+      "type": "research",
+      "id": "engram"
+    },
+    {
+      "type": "campaign"
+    },
+    {
+      "type": "focus",
+      "focus": "sales"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "choice",
+      "option": 0
+    },
+    {
+      "type": "deploy",
+      "id": 11,
+      "channel": "open",
+      "pricing": 0.85
+    },
+    {
+      "type": "staff",
+      "team": 419
+    },
+    {
+      "type": "project",
+      "path": "commerce",
+      "site": 0
+    },
+    {
+      "type": "campaign"
+    },
+    {
+      "type": "focus",
+      "focus": "sales"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "choice",
+      "option": 0
+    },
+    {
+      "type": "train",
+      "name": "",
+      "plan": {
+        "route": "moe",
+        "params": 600,
+        "tokens": 6000,
+        "context": 16384,
+        "data": "curated",
+        "parallel": "zero"
+      }
+    },
+    {
+      "type": "research",
+      "id": "compress"
+    },
+    {
+      "type": "campaign"
+    },
+    {
+      "type": "focus",
+      "focus": "sales"
+    },
+    {
+      "type": "next"
+    },
+    {
+      "type": "deploy",
+      "id": 12,
+      "channel": "open",
+      "pricing": 0.85
+    },
+    {
+      "type": "campaign"
+    },
+    {
+      "type": "focus",
+      "focus": "sales"
+    },
+    {
+      "type": "next"
+    }
+  ]
+}

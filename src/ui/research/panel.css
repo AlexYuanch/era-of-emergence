@@ -681,3 +681,39 @@
     font-size: 12px;
   }
 }
+
+.eoe-rd-root .rd-trials {
+  font-size: 13px;
+  color: #bc3d19;
+  white-space: nowrap;
+  margin-left: auto;
+  min-height: 32px;
+}
+.eoe-rd-root .rd-trials:hover {
+  text-decoration: underline;
+}
+.eoe-rd-root .rd-source {
+  margin-top: 4px;
+}
+.eoe-rd-root .rd-source a {
+  font-size: 12px;
+  color: #696e67;
+}
+@container eoe-rd (max-width: 590px) {
+  .eoe-rd-root .eoe-rd-toolbar {
+    gap: 8px;
+    padding-inline: 14px;
+  }
+  .eoe-rd-root .eoe-rd-progress {
+    display: none;
+  }
+  .eoe-rd-root .eoe-rd-locate {
+    margin-left: 0;
+  }
+}
+@container eoe-rd (max-width: 350px) {
+  .eoe-rd-root .rd-trials svg,
+  .eoe-rd-root .eoe-rd-balance > svg {
+    display: none;
+  }
+}

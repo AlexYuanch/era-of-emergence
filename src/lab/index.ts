@@ -1,5 +1,6 @@
 export type {
   GPU,
+  Family,
   Branch,
   Tech,
   Lab,
@@ -12,5 +13,17 @@ export type {
   Model,
   Serving,
 } from './types'
-export { GPUS, TECHS, START_PLAN, MAX_CARDS, MAX_RAM, researchCost, canResearch, quote } from './catalog'
+export {
+  GPUS,
+  ACCELERATORS,
+  familyOf,
+  deviceLock,
+  TECHS,
+  START_PLAN,
+  MAX_CARDS,
+  MAX_RAM,
+  researchCost,
+  canResearch,
+  quote,
+} from './catalog'
 export { estimate, evaluate, serve } from './engine'

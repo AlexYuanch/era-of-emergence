@@ -138,7 +138,7 @@ test('39 季两种模式均不改变估值标杆，切换语言不影响竞争�
 test('同类冲击按强度和日期择一，跨领域并行生效', () => {
   for (let t = 0; t <= 38; t++) {
     const active = activeEvents(t)
-    const all = events(t)
+    const all = events(t).filter(x => !x.topic)
     assert.equal(active.length, new Set(all.map(e => e.impact)).size)
     for (const applied of active) {
       for (const other of all.filter(e => e.impact === applied.impact)) {

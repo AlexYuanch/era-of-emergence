@@ -47,6 +47,7 @@ export const GPUS: GPU[] = [
   },
   {
     id: 'v100',
+    milestone: 'p3-v100',
     name: 'Tesla V100 SXM2',
     turn: 2,
     vram: 16,
@@ -60,6 +61,7 @@ export const GPUS: GPU[] = [
   },
   {
     id: '2080ti',
+    milestone: 'rtx2080ti',
     name: 'RTX 2080 Ti',
     turn: 5,
     vram: 11,
@@ -73,6 +75,7 @@ export const GPUS: GPU[] = [
   },
   {
     id: '3090',
+    milestone: 'rtx3090',
     name: 'RTX 3090',
     turn: 13,
     vram: 24,
@@ -86,6 +89,7 @@ export const GPUS: GPU[] = [
   },
   {
     id: 'a100',
+    milestone: 'a100-80',
     name: 'A100 SXM4',
     turn: 14,
     vram: 80,
@@ -99,6 +103,7 @@ export const GPUS: GPU[] = [
   },
   {
     id: '4090',
+    milestone: 'rtx4090',
     name: 'RTX 4090',
     turn: 22,
     vram: 24,
@@ -112,6 +117,7 @@ export const GPUS: GPU[] = [
   },
   {
     id: 'h100',
+    milestone: 'h100',
     name: 'H100 SXM',
     turn: 23,
     vram: 80,
@@ -125,6 +131,7 @@ export const GPUS: GPU[] = [
   },
   {
     id: 'h200',
+    milestone: 'h200-announce',
     name: 'H200 SXM',
     turn: 28,
     vram: 141,
@@ -138,6 +145,7 @@ export const GPUS: GPU[] = [
   },
   {
     id: 'b200',
+    milestone: 'blackwell-cloud',
     name: 'B200 SXM',
     turn: 31,
     vram: 180,
@@ -151,6 +159,7 @@ export const GPUS: GPU[] = [
   },
   {
     id: 'b300',
+    milestone: 'gb300-cluster',
     name: 'B300 SXM',
     turn: 34,
     vram: 270,
@@ -163,6 +172,107 @@ export const GPUS: GPU[] = [
     hourly: 56,
   },
 ]
+
+// The v1 save field "gpu" is a device ID. The catalog separates GPUs from cloud TPUs and NPUs.
+// The simulation uses per-chip values. Price, power budget and porting friction are game parameters.
+function chip(
+  id: string,
+  name: string,
+  turn: number,
+  vram: number,
+  bandwidth: number,
+  tf: number,
+  link: number,
+  watts: number,
+  price: number,
+  hourly: number,
+  options: Partial<GPU> = {},
+): GPU {
+  return {
+    id,
+    name,
+    turn,
+    vram,
+    bandwidth,
+    tf,
+    precision: 'BF16',
+    link,
+    watts,
+    price,
+    hourly,
+    milestone: id,
+    ...options,
+  }
+}
+function tpu(
+  id: string,
+  name: string,
+  turn: number,
+  vram: number,
+  bandwidth: number,
+  tf: number,
+  link: number,
+  watts: number,
+  hourly: number,
+  slice: number,
+) {
+  return chip(id, name, turn, vram, bandwidth, tf, link, watts, 0, hourly, {
+    family: 'TPU',
+    cloudOnly: true,
+    slice,
+    fp8: id === 'tpu7x' ? 2 : undefined,
+  })
+}
+GPUS.push(
+  chip('mi300x', 'MI300X', 26, 192, 5300, 1300, 896, 750, 298000, 31, { fp8: 2 }),
+  chip('rtx5090', 'RTX 5090', 31, 32, 1792, 209.5, 128, 575, 36500, 6, { fp8: 2 }),
+  chip('mi355x', 'MI355X', 33, 288, 8000, 2500, 1152, 1400, 522000, 54, { fp8: 2 }),
+  chip('rubin', 'Rubin', 38, 288, 22000, 4000, 3600, 1800, 0, 86, { cloudOnly: true, slice: 8, fp8: 4.375 }),
+)
+GPUS.sort((a, b) => a.turn - b.turn)
+export const ACCELERATORS: GPU[] = [
+  ...GPUS,
+  tpu('tpu-v2', 'TPU v2', 3, 16, 600, 45, 125, 240, 6.8, 4),
+  tpu('tpu-v3', 'TPU v3', 6, 32, 900, 123, 200, 450, 10, 4),
+  tpu('tpu-v4', 'TPU v4', 20, 32, 1200, 275, 600, 275, 12, 4),
+  tpu('tpu-v5e', 'TPU v5e', 26, 16, 819, 197, 400, 200, 6, 1),
+  tpu('tpu-v5p', 'TPU v5p', 28, 95, 2765, 459, 1200, 500, 17, 4),
+  tpu('tpu-v6e', 'TPU v6e', 30, 32, 1638, 918, 800, 450, 14, 1),
+  tpu('tpu7x', 'TPU 7x', 35, 192, 7380, 2307, 1200, 950, 38, 4),
+  chip('trn1', 'Trainium', 22, 32, 820, 190, 384, 300, 0, 7, { family: 'Trn', cloudOnly: true, slice: 16 }),
+  chip('trn2', 'Trainium2', 30, 96, 2900, 667, 1280, 650, 0, 16, {
+    family: 'Trn',
+    cloudOnly: true,
+    slice: 16,
+    fp8: 1299 / 667,
+  }),
+  chip('trn3', 'Trainium3', 34, 144, 4900, 671, 2560, 850, 0, 23, {
+    family: 'Trn',
+    cloudOnly: true,
+    slice: 16,
+    fp8: 2517 / 671,
+  }),
+  chip('ascend-910', 'Ascend 910', 9, 32, 1200, 256, 240, 310, 123000, 15, {
+    family: 'NPU',
+    precision: 'FP16',
+  }),
+  chip('ascend-910b', 'Ascend 910B', 25, 64, 1600, 320, 392, 400, 146000, 16, {
+    family: 'NPU',
+    milestone: 'ascend-cloud',
+  }),
+  chip('ascend-910c', 'Ascend 910C', 32, 128, 3200, 780, 392, 800, 244000, 25, {
+    family: 'NPU',
+    milestone: 'cloudmatrix',
+  }),
+].sort((a, b) => a.turn - b.turn)
+export const familyOf = (g: GPU) => g.family ?? 'GPU'
+export function deviceLock(g: GPU, count: number, cloud: boolean) {
+  if (!count) return ''
+  if (g.cloudOnly && !cloud) return tr('此型号仅开放云租', 'This chip is cloud-only')
+  if (g.slice && count % g.slice !== 0)
+    return tr('按 ' + g.slice + ' 颗一组租用', 'Rent in groups of ' + g.slice + ' chips')
+  return ''
+}
 
 export const TECHS: Tech[] = [
   {
@@ -449,8 +559,8 @@ export const TECHS: Tech[] = [
     requires: ['mixed', 'checkpoint'],
     get summary() {
       return tr(
-        '在 4090、Hopper、Blackwell 上采用 FP8 混合训练，峰值翻倍并计缩放开销。',
-        'On RTX 4090, Hopper and Blackwell GPUs, mixed FP8 training doubles peak throughput. Scaling adds overhead.',
+        '兼容芯片可启用 FP8 混合训练。增益随型号变化，计入缩放开销。',
+        'Use mixed FP8 on supported chips. Gains depend on hardware and include scaling overhead.',
       )
     },
   },
@@ -784,18 +894,19 @@ export function researchCost(tech: Tech, turn: number): number {
   return Math.ceil((tech.cost * percent) / 100)
 }
 
-export function canResearch(tech: Tech, turn: number, known: string[]): boolean {
+// Keep the original sandbox default for callers that do not pass a campaign mode.
+export function canResearch(tech: Tech, turn: number, known: string[], historical = false): boolean {
   return (
     Number.isSafeInteger(turn) &&
     turn >= 0 &&
     !known.includes(tech.id) &&
-    tech.turn <= turn + 8 &&
+    tech.turn <= turn + (historical ? 0 : 8) &&
     tech.requires.every(id => known.includes(id))
   )
 }
 
 export function quote(lab: Lab): Quote {
-  const gpu = GPUS.find(row => row.id === lab.gpu)
+  const gpu = ACCELERATORS.find(row => row.id === lab.gpu)
   if (
     !gpu ||
     !Number.isSafeInteger(lab.count) ||
@@ -809,7 +920,9 @@ export function quote(lab: Lab): Quote {
     return { purchase: 0, rental: 0, fullPower: 0, idlePower: 0 }
   }
   const age = Math.max(0, (lab.turn ?? gpu.turn) - gpu.turn)
-  const purchase = Math.round((gpu.price + 34 * lab.ram) * Math.max(0.45, 0.975 ** age) * lab.count)
+  const purchase = gpu.cloudOnly
+    ? 0
+    : Math.round((gpu.price + 34 * lab.ram) * Math.max(0.45, 0.975 ** age) * lab.count)
   const rental = Math.round((gpu.hourly + 0.003 * lab.ram) * Math.max(0.5, 0.98 ** age) * 90 * 24 * lab.count)
   const fullPower = Math.round(
     (gpu.watts * 1.35 + 40 + lab.ram * 0.18) * 0.001 * 90 * 24 * 0.9 * 1.35 * lab.count,

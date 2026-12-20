@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  GPUS,
+  ACCELERATORS,
   TECHS,
   MAX_CARDS,
   MAX_RAM,
@@ -51,7 +51,7 @@ function finiteRecord(result: object) {
 
 test('科研 · 唯一标识，前置依赖无环，全部可按季度自研', () => {
   assert.equal(new Set(all).size, TECHS.length)
-  assert.equal(new Set(GPUS.map(g => g.id)).size, GPUS.length)
+  assert.equal(new Set(ACCELERATORS.map(g => g.id)).size, ACCELERATORS.length)
   assert.equal(new Set(TECHS.map(t => t.branch)).size, 4)
   const known: string[] = []
   for (let turn = 0; turn <= 38; turn++) {
@@ -68,6 +68,8 @@ test('科研 · 唯一标识，前置依赖无环，全部可按季度自研', (
   const mla = TECHS.find(t => t.id === 'mla')!
   assert.equal(canResearch(mla, mla.turn - 9, mla.requires), false)
   assert.equal(canResearch(mla, mla.turn - 8, mla.requires), true)
+  assert.equal(canResearch(mla, mla.turn - 1, mla.requires, true), false)
+  assert.equal(canResearch(mla, mla.turn, mla.requires, true), true)
   assert.equal(canResearch(mla, mla.turn, ['gqa']), false)
   assert.equal(researchCost(mla, mla.turn), mla.cost)
   assert.equal(researchCost(mla, mla.turn - 8), Math.ceil(mla.cost * 2.2))
@@ -96,8 +98,8 @@ test('科研 · 50 万开局可当季训练并部署，工期与算力、吞吐�
 
 test('科研 · 上市前禁止训练或部署，老设备折价，电费与卡数同步', () => {
   const m = evaluate(starter(), START_PLAN)
-  for (const g of GPUS) {
-    const fresh = starter({ gpu: g.id, turn: g.turn, ram: 32 })
+  for (const g of ACCELERATORS) {
+    const fresh = starter({ gpu: g.id, turn: g.turn, ram: 32, count: g.slice ?? 1, cloud: !!g.cloudOnly })
     const future = { ...fresh, turn: g.turn - 1 }
     if (g.turn > 0) {
       assert.equal(estimate(future, START_PLAN).ok, false)
@@ -107,9 +109,11 @@ test('科研 · 上市前禁止训练或部署，老设备折价，电费与卡�
     assert.ok(serve(fresh, m).ok)
     const quoteNew = quote(fresh)
     const quoteOld = quote({ ...fresh, turn: 38 })
-    assert.ok(quoteOld.purchase < quoteNew.purchase && quoteOld.rental < quoteNew.rental)
+    if (g.cloudOnly) assert.equal(quoteNew.purchase, 0)
+    else if (g.turn < 38) assert.ok(quoteOld.purchase < quoteNew.purchase)
+    if (g.turn < 38) assert.ok(quoteOld.rental < quoteNew.rental)
     assert.ok(quoteNew.fullPower > quoteNew.idlePower && quoteNew.idlePower > 0)
-    const expanded = quote({ ...fresh, count: 4 })
+    const expanded = quote({ ...fresh, count: fresh.count * 4 })
     assert.equal(expanded.purchase, quoteNew.purchase * 4)
     assert.ok(Math.abs(expanded.fullPower - quoteNew.fullPower * 4) <= 2)
   }
@@ -380,8 +384,10 @@ test('科研 · 全型号、自回归和双向模型、不同规模的资源上�
     [1600, 131072],
   ]
   const setups = [['rope', 'moe', 'zero'], all.filter(t => t !== 'paging' && t !== 'quant'), all]
-  const sizes = full ? Array.from({ length: 128 }, (_, i) => i + 1) : [1, 2, 3, 8, 9, 23, 64, 127]
-  for (const g of GPUS)
+  const sizes = full
+    ? Array.from({ length: 128 }, (_, i) => i + 1)
+    : [1, 2, 3, 4, 8, 9, 16, 23, 32, 64, 127, 128]
+  for (const g of ACCELERATORS)
     for (const [params, context] of samples) {
       for (const route of ['encoder', 'dense', 'moe'] as const)
         for (const tech of setups) {
@@ -389,7 +395,8 @@ test('科研 · 全型号、自回归和双向模型、不同规模的资源上�
           let previousTrain = 0
           let previousTPS = 0
           for (const count of sizes) {
-            const l = lab({ gpu: g.id, ram: 256, count, team: 35, turn: 38, tech })
+            if (count % (g.slice ?? 1)) continue
+            const l = lab({ gpu: g.id, ram: 256, count, cloud: !!g.cloudOnly, team: 35, turn: 38, tech })
             const e = estimate(l, p)
             const m = evaluate(l, p)
             const s = serve(l, m)

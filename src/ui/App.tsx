@@ -1,6 +1,15 @@
+import { actionSound, silence, sound, type SoundCue } from './audio'
+import { Prologue } from './onboarding/Prologue'
+import { lessonKey, lessonStep, lessonWarning, rememberLesson, type Step } from './onboarding/lesson'
+import { Guide, ChapterEnd } from './onboarding/Guide'
+import Observer from './competition/Observer'
 import { tr, isEn, getLocale, setLocale } from '../i18n'
 import { useEffect, useRef, useState, type ComponentType } from 'react'
-import { X, Undo2, Check, AlertCircle } from 'lucide-react'
+import { X, Undo2 } from 'lucide-react'
+import { Feedback, type Notice } from './Feedback'
+import { canSprint, pilotLoad } from '../game/opening'
+import { missionGoals, missionWindow } from '../game/missions'
+import { reviewBacklog } from '../game/responsibility'
 import { act, defaultCompany } from '../game/engine'
 import { atLimit, newSession, persist, recover, runTrace, type Session } from '../game/save'
 import { finance, outlook } from '../game/business'
@@ -8,14 +17,25 @@ import { ages, goals, maxAP, victories } from '../game/ages'
 import { alias, events } from '../game/world'
 import { when, yuan } from '../game/format'
 import type { Action, Game, Result, Path } from '../game/types'
-import type { PanelName, PanelProps } from './contracts'
+import type { PanelName, PanelProps, Section } from './contracts'
 import { Shell } from './Shell'
 import { toggleFullscreen } from './Map'
 import './panels.css'
+import './decision/brief.css'
+import './provenance.css'
+import './missions/missions.css'
 
 const panels = import.meta.glob<{ default: ComponentType<PanelProps> }>('./*/index.tsx', { eager: true })
+const hasCompetition = !!panels['./competition/index.tsx']?.default
+const modeSeen = 'eoe:mode-seen'
 const panelTitles = (): Record<PanelName, string> => ({
+  trials: tr('技术试点', 'Technology trials'),
+  evaluation: tr('模型评测', 'Evaluation'),
+  competition: tr('模式大厅', 'Game modes'),
+  missions: tr('限时委托', 'Contracts'),
+  launch: tr('首季试发', 'First release'),
   staff: tr('公司总部', 'Headquarters'),
+  center: tr('数据中心', 'Data center'),
   fleet: tr('算力中心', 'Compute'),
   train: tr('模型训练', 'Training'),
   research: tr('科技树', 'Tech tree'),
@@ -31,36 +51,28 @@ const panelTitles = (): Record<PanelName, string> => ({
   ending: tr('终局回顾', 'Game recap'),
 })
 const SFX = 'eoe:sfx'
-let context: AudioContext | undefined
-function sound(type: 'open' | 'apply' | 'turn' | 'error') {
-  try {
-    context ??= new AudioContext()
-    const ac = context
-    if (ac.state === 'suspended') void ac.resume()
-    const freqs = { open: [560], apply: [533, 800], turn: [392, 523, 784], error: [220, 180] }[type]
-    freqs.forEach((f, i) => {
-      const t = ac.currentTime + i * 0.076
-      const o = ac.createOscillator(),
-        g = ac.createGain()
-      o.frequency.value = f
-      o.connect(g)
-      g.connect(ac.destination)
-      g.gain.setValueAtTime(0.00001, t)
-      g.gain.exponentialRampToValueAtTime(0.06, t + 0.008)
-      g.gain.exponentialRampToValueAtTime(0.00001, t + 0.18)
-      o.start(t)
-      o.stop(t + 0.2)
-    })
-  } catch {
-    /* 在浏览器禁用音频时仍可正常游玩。 */
-  }
-}
-function textState(s: Game, panel: PanelName | null) {
+function textState(
+  s: Game,
+  panel: PanelName | null,
+  flow: boolean,
+  step: Step | 'complete' | null,
+  audio: boolean,
+) {
+  const scene = document.querySelector<HTMLElement>('.prologue')?.dataset.scene
+  const view = scene ? 'prologue' : step === 'complete' ? 'chapter-end' : flow ? 'operations' : 'campus'
   const f = outlook(s)
   return JSON.stringify({
     mode: s.status,
     language: getLocale(),
-    panel: panel || 'campus',
+    historical: s.historical,
+    panel: panel || view,
+    view,
+    audio,
+    onboarding: scene
+      ? { scene: Number(scene), title: document.querySelector<HTMLElement>('.prologue h1')?.innerText }
+      : step
+        ? { step, instruction: document.querySelector('.lesson-copy')?.textContent }
+        : null,
     company: s.name,
     date: when(s.turn),
     turn: s.turn + 1,
@@ -70,9 +82,27 @@ function textState(s: Game, panel: PanelName | null) {
     ap: s.ap,
     apMax: maxAP(s),
     points: s.points,
+    trial: s.trial ?? null,
+    trialActive: f.trial.active,
     team: s.team,
     focus: s.focus,
     fleet: s.fleet,
+    facility: {
+      ...s.facility,
+      powerKW: f.facility.kw,
+      storageGB: f.facility.gb,
+      spillKW: f.facility.spill,
+      offsiteGB: f.facility.remote,
+      routing: !!s.routing,
+    },
+    network:
+      panel === 'center'
+        ? Array.from(document.querySelectorAll<HTMLElement>('[data-ports]')).map(el =>
+            Number(el.dataset.ports),
+          )
+        : undefined,
+    launch: canSprint(s) ? 'sprint' : pilotLoad(s) ? 'pilot' : null,
+    pilotLoad: s.pilotLoad,
     tech: s.tech,
     users: s.users,
     trust: s.trust,
@@ -85,6 +115,19 @@ function textState(s: Game, panel: PanelName | null) {
     live: f.m?.name ?? null,
     models: s.models.slice(-4).map(m => [m.id, m.name, m.quality]),
     decision: s.decision?.title ?? null,
+    source: s.decision?.source,
+    experiments: s.experiments.map(e => e.id),
+    assessments: s.assessments.map(a => ({ model: a.model, score: a.score })),
+    contract: s.mission ? missionGoals(s, f, s.mission.route) : null,
+    contractDeadline: missionWindow(s.turn)?.end,
+    stamps: s.ledger.filter(l => l.medal?.success).length,
+    governance: {
+      review: reviewBacklog(s),
+      safeguards: s.governance.safeguards,
+      dispute: s.governance.dispute,
+      audited: s.governance.audited,
+    },
+    corpus: (s.job?.model ?? f.m)?.source ?? (s.job?.model ?? f.m)?.data,
     news: events(s.turn).map(m => alias(m.title)),
     goals: goals(s),
     stages: s.stages,
@@ -99,20 +142,34 @@ function textState(s: Game, panel: PanelName | null) {
     stocks: s.capital.holdings,
     profit: s.ledger.at(-1)?.profit ?? null,
     victories: s.status === 'won' ? victories(s, finance(s).value) : [],
-    forecast: { income: f.income, expenses: f.expenses, cashEnd: f.cashEnd },
+    forecast: { users: f.users, income: f.income, expenses: f.expenses, cashEnd: f.cashEnd },
     coordinateSystem: tr(
       '屏幕左上角为原点，x 向右，y 向下，CSS 像素。坐标为入口中心。',
       'CSS pixels from the top left. X increases to the right, Y down. Positions are the centers of the district labels.',
     ),
-    districts: Array.from(document.querySelectorAll<HTMLElement>('[data-district]')).map(el => {
+    layer: document.querySelector('.campus')?.getAttribute('data-map-layer'),
+    headline: document.querySelector('.wire-story')?.getAttribute('aria-label'),
+    signals: Array.from(document.querySelectorAll<HTMLElement>('[data-signal]'), el => {
       const r = el.getBoundingClientRect()
       return {
-        id: el.dataset.district,
-        title: el.getAttribute('aria-label'),
+        site: el.dataset.signal,
+        label: el.getAttribute('aria-label'),
         x: Math.round(r.x + r.width / 2),
         y: Math.round(r.y + r.height / 2),
       }
     }),
+    signalDetail: document.querySelector<HTMLElement>('.signal-detail')?.innerText,
+    districts: flow
+      ? []
+      : Array.from(document.querySelectorAll<HTMLElement>('[data-district]')).map(el => {
+          const r = el.getBoundingClientRect()
+          return {
+            id: el.dataset.district,
+            title: el.getAttribute('aria-label'),
+            x: Math.round(r.x + r.width / 2),
+            y: Math.round(r.y + r.height / 2),
+          }
+        }),
   })
 }
 declare global {
@@ -126,18 +183,38 @@ export interface MetaProps extends PanelProps {
   restore: (s: Session) => void
   changeLanguage: () => void
   saveFailed: boolean
+  replayIntro?: () => void
+  startLesson?: () => void
 }
 export function App() {
   const [initial] = useState(() => {
     try {
-      return { session: recover('auto') || newSession(), error: false }
+      const stored = recover('auto')
+      const lesson = localStorage.getItem(lessonKey)
+      const first = !stored && !localStorage.getItem(modeSeen)
+      return {
+        session: stored || newSession(),
+        error: false,
+        guided: lesson === 'guided',
+        welcome: first && !lesson,
+        lobby: first && hasCompetition && lesson === 'off',
+      }
     } catch {
       return { session: newSession(), error: true }
     }
   })
   const [session, setSession] = useState(initial.session)
+  const [intro, setIntro] = useState<'first' | 'replay' | null>(initial.welcome ? 'first' : null)
+  const [guided, setGuided] = useState(!!initial.guided && !!lessonStep(initial.session))
+  const [complete, setComplete] = useState(false)
+  const step = guided ? lessonStep(session) : null
+  const [preset, setPreset] = useState(0)
   const [saveFailed, setSaveFailed] = useState(false)
-  const [panel, setPanel] = useState<PanelName | null>(session.game.status !== 'playing' ? 'ending' : null)
+  const [panel, setPanel] = useState<PanelName | null>(
+    session.game.status !== 'playing' ? 'ending' : initial.lobby ? 'competition' : null,
+  )
+  const [section, setSection] = useState<Section>()
+  const [flow, setFlow] = useState(false)
   const [track, setTrack] = useState<Path | undefined>()
   const [audio, setAudio] = useState(() => {
     try {
@@ -146,7 +223,7 @@ export function App() {
       return false
     }
   })
-  const [toast, setToast] = useState<{ ok: boolean; body: string } | null>(
+  const [toast, setToast] = useState<Notice | null>(
     initial.error
       ? {
           ok: false,
@@ -158,13 +235,45 @@ export function App() {
   const current = useRef(session)
   const game = session.game
   const pending = game.decision || (game.age.index > 0 && !game.age.charter)
-  const open = (name: PanelName, path?: Path) => {
+  const open = (name: PanelName, path?: Path, start?: Section) => {
+    if (name === 'competition' && !hasCompetition) return
+    setSection(start)
     setTrack(path)
+    if (step && toast?.ok) setToast(null)
     if (audio) sound('open')
     setPanel(name)
   }
   const close = () => setPanel(null)
-  const announce = (body: string, ok = true) => setToast({ ok, body })
+  const dismiss = () => {
+    if (audio) sound('close')
+    close()
+  }
+  const setLesson = (active: boolean) => {
+    rememberLesson(active)
+    setGuided(active)
+  }
+  const leaveIntro = (teach: boolean) => {
+    silence()
+    setIntro(null)
+    if (intro === 'replay') {
+      setPanel('help')
+      return
+    }
+    setLesson(teach)
+    setFlow(false)
+    setPanel(!teach && hasCompetition ? 'competition' : null)
+    if (audio) sound(teach ? 'step' : 'open')
+  }
+  useEffect(() => {
+    if (panel === 'competition') {
+      try {
+        localStorage.setItem(modeSeen, '1')
+      } catch {
+        /* Storage may be disabled. */
+      }
+    }
+  }, [panel])
+  const announce = (body: string, ok = true, cue?: SoundCue) => setToast({ ok, body, cue })
   const store = (s: Session) => {
     setSession(s)
     current.current = s
@@ -186,9 +295,15 @@ export function App() {
     const pristine = !before.actions.length && before.company === defaultCompany()
     setLocale(isEn() ? 'zh' : 'en')
     const after = runTrace(pristine ? { ...before, company: defaultCompany() } : before)
-    if (store(after)) setToast(null)
+    if (intro) {
+      // Reading or replaying the prologue must never write a career.
+      current.current = after
+      setSession(after)
+    } else if (store(after)) setToast(null)
   }
   const restore = (s: Session) => {
+    if (guided) setLesson(false)
+    setFlow(false)
     let backedUp = true
     try {
       persist(current.current.trace, 'previous')
@@ -206,26 +321,43 @@ export function App() {
   }
   const dispatch = (a: Action): Result => {
     const now = current.current
-    const r = atLimit(now.game, now.trace.actions.length, a)
-      ? {
-          ok: false,
-          game: now.game,
-          message: tr(
-            '此局免费指令已达上限。仍可正常行动与结算。',
-            'Free command limit reached. You can still spend AP and end turns.',
-          ),
-        }
-      : act(now.game, a)
+    const warning = step && lessonWarning(step, a, now.game)
+    const r = warning
+      ? { ok: false, game: now.game, message: warning }
+      : atLimit(now.game, now.trace.actions.length, a)
+        ? {
+            ok: false,
+            game: now.game,
+            message: tr(
+              '此局免费指令已达上限。仍可正常行动与结算。',
+              'Free command limit reached. You can still spend AP and end turns.',
+            ),
+          }
+        : act(now.game, a)
     if (r.ok) {
       const trace = { ...now.trace, actions: [...now.trace.actions, a] }
       const saved = store({ game: r.game, trace })
       if (a.type === 'next') {
-        if (audio) sound('turn')
-        setPanel(r.game.status !== 'playing' ? 'ending' : 'decision')
+        if (r.game.status !== 'playing') setFlow(false)
+        const cue: SoundCue = step
+          ? 'complete'
+          : r.game.status === 'won'
+            ? 'win'
+            : r.game.status === 'bankrupt'
+              ? 'loss'
+              : 'turn'
+        if (audio) sound(cue)
+        if (step) {
+          setLesson(false)
+          setComplete(true)
+          close()
+        } else setPanel(r.game.status !== 'playing' ? 'ending' : 'decision')
         if (saved) setToast(null)
       } else {
-        if (audio) sound('apply')
-        if (saved) announce(r.message)
+        const cue = actionSound(a)
+        if (audio) sound(cue)
+        if (step && (a.type === 'fleet' || a.type === 'research')) close()
+        if (saved) announce(r.message, true, cue)
       }
     } else {
       if (audio) sound('error')
@@ -239,8 +371,9 @@ export function App() {
       ? () => {
           const t = current.current.trace
           if (!t.actions.length || t.actions.at(-1)?.type === 'next') return
+          if (audio) sound('undo')
           if (store(runTrace({ ...t, actions: t.actions.slice(0, -1) })))
-            announce(tr('已撤销上一步', 'Last action undone'))
+            announce(tr('已撤销上一步', 'Last action undone'), true, 'undo')
         }
       : undefined
   const toggleAudio = () => {
@@ -249,14 +382,20 @@ export function App() {
     } catch {
       /* 仅当前页 */
     }
-    if (!audio) sound('apply')
+    if (audio) silence()
+    else if (!intro) sound('apply')
     setAudio(!audio)
   }
   useEffect(() => {
-    window.render_game_to_text = () => textState(game, panel)
+    window.render_game_to_text = () => textState(game, panel, flow, complete ? 'complete' : step, audio)
     // 回合制时钟只由确认结算推进。时间钩子不改变任何经济变量。
-    window.advanceTime = (_ms: number) => {}
-  }, [game, panel])
+    window.advanceTime = (ms: number) => {
+      if (!Number.isFinite(ms) || ms < 0 || !document.getAnimations) return
+      for (const anim of document.getAnimations()) {
+        if (anim.playState === 'running' && typeof anim.currentTime === 'number') anim.currentTime += ms
+      }
+    }
+  }, [game, panel, flow, step, complete, audio, intro])
   useEffect(() => {
     if (!toast) return
     const t = window.setTimeout(() => setToast(null), 2600)
@@ -285,14 +424,26 @@ export function App() {
         toggleFullscreen()
         return
       }
-      if (panel) return
+      if (intro || complete || panel) return
+      if (e.key.toLowerCase() === 'v' || (e.key === 'Escape' && flow)) {
+        if (game.status === 'playing') setFlow(previous => !previous)
+        else open('ending')
+        return
+      }
       if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault()
         open(game.status !== 'playing' ? 'ending' : pending ? 'decision' : 'next')
         return
       }
       const keys: Record<string, PanelName> = {
+        e: 'evaluation',
+        E: 'evaluation',
+        b: 'trials',
+        B: 'trials',
         '1': 'fleet',
+        '0': 'center',
+        m: 'missions',
+        M: 'missions',
         '2': 'research',
         '3': 'train',
         '4': 'product',
@@ -317,18 +468,72 @@ export function App() {
     restore,
     changeLanguage,
     saveFailed,
+    replayIntro: () => {
+      silence()
+      setToast(null)
+      close()
+      setIntro('replay')
+    },
+    startLesson: !guided && lessonStep(session) ? () => leaveIntro(true) : undefined,
     victoryTrack: track,
+    hasCompetition,
+    section,
   }
+  if (intro)
+    return (
+      <Prologue
+        replay={intro === 'replay'}
+        {...{ audio, toggleAudio, changeLanguage }}
+        skip={() => leaveIntro(false)}
+        start={() => leaveIntro(true)}
+      />
+    )
+  if (complete)
+    return (
+      <ChapterEnd
+        game={game}
+        saveFailed={saveFailed}
+        finish={() => {
+          setComplete(false)
+          open('decision')
+        }}
+      />
+    )
+  const guide =
+    step && panel !== 'competition' ? (
+      <Guide
+        {...{ game, step, panel, open }}
+        exit={() => setLesson(false)}
+        reset={() => {
+          setToast(null)
+          setSection(undefined)
+          setPreset(v => v + 1)
+        }}
+      />
+    ) : null
   const Component = panel && panels['./' + panel + '/index.tsx']?.default
-  const message = toast && (
-    <div role="status" className={'notice ' + (toast.ok ? '' : 'failed')}>
-      {toast.ok ? <Check size={17} /> : <AlertCircle size={17} />}
-      {toast.body}
-    </div>
-  )
+  const message = toast && <Feedback notice={toast} />
   return (
     <>
-      <Shell {...{ game, panel, open, audio, toggleAudio, undo, changeLanguage, saveFailed }} />
+      {hasCompetition && <Observer session={session} panel={panel} />}
+      <Shell
+        guide={panel ? null : guide}
+        lesson={step}
+        {...{
+          game,
+          panel,
+          open,
+          audio,
+          toggleAudio,
+          undo,
+          changeLanguage,
+          saveFailed,
+          flow,
+          setFlow,
+          dispatch,
+          hasCompetition,
+        }}
+      />
       {panel ? (
         <dialog
           className={'modal modal-' + panel}
@@ -336,13 +541,13 @@ export function App() {
           aria-labelledby="panel-title"
           onCancel={e => {
             e.preventDefault()
-            close()
+            dismiss()
           }}
           onClick={e => {
             if (e.target === dialog.current) {
               const r = dialog.current.getBoundingClientRect()
               if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
-                close()
+                dismiss()
             }
           }}
         >
@@ -350,7 +555,9 @@ export function App() {
             <h1 id="panel-title">
               {panel === 'decision' && !pending ? tr('季度简报', 'Quarterly briefing') : panelTitles()[panel]}
             </h1>
-            <span className="modal-date">{when(game.turn)}</span>
+            <span className="modal-date" key={game.turn}>
+              {when(game.turn)}
+            </span>
             <span className="modal-funds">{yuan(game.cash)}</span>
             <span className="modal-ap">
               {tr('行动', 'AP ')}
@@ -371,12 +578,13 @@ export function App() {
               className="icon-btn"
               aria-label={tr('关闭', 'Close')}
               title={tr('关闭 · Esc', 'Close · Esc')}
-              onClick={close}
+              onClick={dismiss}
             >
               <X size={19} />
             </button>
           </header>
-          <div className="modal-body" key={panel + getLocale()}>
+          {guide}
+          <div className="modal-body" key={panel + getLocale() + preset}>
             {Component && <Component {...p} />}
           </div>
           {message}

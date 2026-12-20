@@ -1,0 +1,167 @@
+.wire.wire-feed {
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.wire-head,
+.wire-meta {
+  display: flex;
+  align-items: center;
+  color: #666b67;
+  gap: 6px;
+  font-size: 12px;
+}
+.wire-head {
+  height: 26px;
+  gap: 0;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.wire-head > svg {
+  color: var(--accent);
+  margin-right: 6px;
+}
+.wire-head small {
+  margin-left: auto;
+  padding-inline: 3px;
+  font: 11px var(--mono);
+}
+.wire-head button {
+  display: grid;
+  place-items: center;
+  position: relative;
+  height: 26px;
+  width: 26px;
+  border-radius: 50%;
+}
+.wire-head button:hover {
+  background: white;
+  color: #bd3a15;
+}
+.wire-clock {
+  position: absolute;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke: #d4d6ce;
+  stroke-width: 1.6;
+}
+.wire-clock circle:last-child {
+  stroke: var(--accent);
+  stroke-dasharray: 100;
+  animation: wire-count 7s linear both;
+}
+.wire-feed[data-paused='true'] .wire-clock circle,
+.wire-feed:has(.wire-story:focus-visible) .wire-clock circle {
+  animation-play-state: paused;
+}
+@media (hover: hover) {
+  .wire-feed:has(.wire-story:hover) .wire-clock circle {
+    animation-play-state: paused;
+  }
+}
+.wire-story {
+  display: grid;
+  text-align: left;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 2.55em auto;
+  align-items: center;
+  font-size: 15px;
+}
+.wire-feed .wire-story strong {
+  line-height: 1.25;
+  font-size: inherit;
+  animation: wire-headline 0.3s ease-out;
+}
+.wire-meta {
+  height: 16px;
+  white-space: nowrap;
+}
+.wire-meta time {
+  font: 11px var(--mono);
+}
+.wire-meta span,
+.wire-meta em {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wire-meta em {
+  flex-shrink: 0;
+  margin-left: auto;
+  max-width: 60%;
+}
+.wire-meta em[data-impact='true'] {
+  color: #b8401e;
+  font-weight: 550;
+}
+.wire-kind {
+  display: none;
+}
+@keyframes wire-headline {
+  from {
+    opacity: 0.2;
+    transform: translateY(4px);
+  }
+}
+@keyframes wire-count {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@container (width < 225px) {
+  .wire-head {
+    font-size: 11px;
+  }
+  .wire-meta span {
+    display: none;
+  }
+  .wire-meta em {
+    font-size: 11px;
+    flex-shrink: 1;
+    max-width: none;
+  }
+  .wire-story {
+    font-size: 14px;
+  }
+}
+@container (width < 202px) {
+  .wire-head > svg {
+    display: none;
+  }
+}
+@container (width < 165px) {
+  .wire-head button {
+    width: 23px;
+  }
+  .wire-head small {
+    font-size: 10px;
+  }
+}
+@media (max-height: 760px) {
+  .wire-story {
+    font-size: 14px;
+  }
+}
+@media (max-height: 635px), (max-width: 740px) {
+  .wire-meta,
+  .wire-name {
+    display: none;
+  }
+  .wire-kind {
+    display: inline;
+  }
+  .wire-story {
+    grid-template-rows: 22px;
+    font-size: 13px;
+  }
+  .wire-feed .wire-story strong {
+    -webkit-line-clamp: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wire-head .wire-toggle {
+    display: none;
+  }
+}

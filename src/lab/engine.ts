@@ -1,5 +1,6 @@
+import { sourceOf } from './data'
 import { tr } from '../i18n'
-import { GPUS, MAX_CARDS, MAX_RAM, quote } from './catalog'
+import { ACCELERATORS, deviceLock, familyOf, MAX_CARDS, MAX_RAM, quote } from './catalog'
 import type { Estimate, GPU, Lab, Model, Plan, Serving } from './types'
 
 const DAY = 86400
@@ -9,26 +10,33 @@ const fixed = (n: number, digits = 2) => Number(n.toFixed(digits))
 const finite = (n: number) => Number.isFinite(n) && n > 0
 
 function hardware(lab: Lab, errors: string[]) {
-  const gpu = GPUS.find(x => x.id === lab.gpu)
+  const gpu = ACCELERATORS.find(x => x.id === lab.gpu)
   if (lab.turn !== undefined && (!Number.isSafeInteger(lab.turn) || lab.turn < 0))
     errors.push(tr('季度编号无效。', 'Invalid quarter.'))
-  if (!gpu) errors.push(tr('未知的 GPU 型号。', 'Unknown GPU model.'))
+  if (!gpu) errors.push(tr('未知的芯片型号。', 'Unknown accelerator.'))
   else if (lab.turn !== undefined && lab.turn < gpu.turn)
-    errors.push(tr('该 GPU 尚未上市。', 'This GPU is not yet available.'))
+    errors.push(tr('该芯片尚未上市。', 'This chip is not available yet.'))
+  if (gpu) {
+    const lock = deviceLock(gpu, lab.count, !!lab.cloud)
+    if (lock) errors.push(lock)
+  }
   const valid = Number.isSafeInteger(lab.count) && lab.count >= 1 && lab.count <= MAX_CARDS
   if (lab.count === 0)
-    errors.push(tr('先采购 GPU 或租用一组云卡。', 'Buy GPUs or rent a cloud cluster first.'))
+    errors.push(tr('请先采购芯片或租用云集群。', 'Buy chips or rent a cloud cluster first.'))
   else if (!valid)
     errors.push(
-      tr(`卡数须为 1–${MAX_CARDS} 的整数。`, `GPU count must be a whole number from 1 to ${MAX_CARDS}.`),
+      tr(`卡数须为 1–${MAX_CARDS} 的整数。`, `Chip count must be a whole number from 1 to ${MAX_CARDS}.`),
     )
   if (!Number.isSafeInteger(lab.ram) || lab.ram < 1 || lab.ram > MAX_RAM) {
     errors.push(
-      tr(`每卡主机内存须为 1–${MAX_RAM} GB 的整数。`, `Set host RAM per GPU to 1–${MAX_RAM} GB in whole GB.`),
+      tr(
+        `每卡主机内存须为 1–${MAX_RAM} GB 的整数。`,
+        `Set host RAM per chip to 1–${MAX_RAM} GB in whole GB.`,
+      ),
     )
   }
   return {
-    gpu: gpu ?? GPUS[0],
+    gpu: gpu ?? ACCELERATORS[0],
     count: valid ? lab.count : 1,
   }
 }
@@ -83,6 +91,12 @@ export function estimate(lab: Lab, plan: Plan): Estimate {
     errors.push(tr('请选择架构。', 'Choose an architecture.'))
   if (!['web', 'curated', 'synthetic'].includes(plan.data))
     errors.push(tr('请选择语料。', 'Choose a training corpus.'))
+  const source = sourceOf(plan)
+  if (
+    plan.source !== undefined &&
+    (!source || source.mix !== plan.data || source.turn > (lab.turn ?? Infinity))
+  )
+    errors.push(tr('语料尚未公开或与配方不匹配。', 'Corpus unavailable or incompatible with this recipe.'))
   if (!['dp', 'shard', 'zero'].includes(plan.parallel))
     errors.push(tr('请选择并行方式。', 'Choose a parallelism strategy.'))
   errors.push(...scaleErrors(plan))
@@ -94,7 +108,7 @@ export function estimate(lab: Lab, plan: Plan): Estimate {
     errors.push(
       tr(
         '分片至少需要两张卡，单卡请选择数据并行。',
-        'Sharding needs at least 2 GPUs. Use data parallelism on a single GPU.',
+        'Sharding needs at least 2 chips. Use data parallelism on a single chip.',
       ),
     )
   if (plan.data === 'synthetic' && !has('synthetic'))
@@ -107,8 +121,8 @@ export function estimate(lab: Lab, plan: Plan): Estimate {
   const active = activeParams({ ...plan, params }, lab.tech)
   const ratio = tokens / active
   const { layers, heads, width } = shape(active)
-  const fp8 = has('fp8') && ['4090', 'h100', 'h200', 'b200', 'b300'].includes(gpu.id)
-  const precision = fp8 ? 'FP8' : gpu.precision
+  const fp8 = has('fp8') && (!!gpu.fp8 || ['4090', 'h100', 'h200', 'b200', 'b300'].includes(gpu.id))
+  const precision = fp8 ? (gpu.id === 'trn3' ? 'MXFP8' : 'FP8') : gpu.precision
   const flash = has('flash')
   const span = attentionSpan(context, has('sparse'))
   const pipeline = has('pipeline')
@@ -141,15 +155,15 @@ export function estimate(lab: Lab, plan: Plan): Estimate {
             : shard && !pipeline && count >= 8
               ? tr('研究流水线并行或 ZeRO', 'Research Pipeline parallelism or ZeRO sharding')
               : zero && actSplit === 8 && vram - state >= gpu.vram
-                ? tr('缩短上下文或改用大显存卡', 'Shorten the context or use GPUs with more VRAM')
+                ? tr('缩短上下文或改用大显存卡', 'Shorten the context or use chips with more VRAM')
                 : shard && modelSplit === 64
                   ? tr('改用 ZeRO 或缩小模型', 'Switch to ZeRO or use a smaller model')
-                  : tr('增加卡数或缩小模型', 'Add GPUs or use a smaller model')
+                  : tr('增加卡数或缩小模型', 'Add chips or use a smaller model')
     const required = Math.ceil(vram * 100) / 100
     errors.push(
       tr(
         `单卡显存需 ${required} GB，超过 ${gpu.vram} GB。请${tip}。`,
-        `Each GPU needs ${required} GB of VRAM but has ${gpu.vram} GB. ${tip}.`,
+        `Each chip needs ${required} GB of VRAM but has ${gpu.vram} GB. ${tip}.`,
       ),
     )
   }
@@ -157,7 +171,7 @@ export function estimate(lab: Lab, plan: Plan): Estimate {
     errors.push(
       tr(
         `每卡主机内存需 ${ram} GB，当前 ${lab.ram} GB。`,
-        `Each GPU needs ${ram} GB of host RAM but has ${lab.ram} GB.`,
+        `Each chip needs ${ram} GB of host RAM but has ${lab.ram} GB.`,
       ),
     )
   if (recompute && vram <= gpu.vram)
@@ -199,12 +213,12 @@ export function estimate(lab: Lab, plan: Plan): Estimate {
     warnings.push(
       tr(
         '当前最多 8 卡分一份权重，余卡用于数据并行。',
-        'Weights span up to 8 GPUs per replica. The rest use data parallelism.',
+        'Weights span up to 8 chips per replica. The rest use data parallelism.',
       ),
     )
   if (has('engram') && !engram)
     warnings.push(
-      tr('每卡主机内存不足 64 GB，条件记忆未启用。', 'Engram is disabled below 64 GB of host RAM per GPU.'),
+      tr('每卡主机内存不足 64 GB，条件记忆未启用。', 'Engram is disabled below 64 GB of host RAM per chip.'),
     )
   const recommended = Math.ceil((staging + cache) * 1.5)
   if (lab.ram >= ram && lab.ram < recommended)
@@ -228,14 +242,20 @@ export function estimate(lab: Lab, plan: Plan): Estimate {
   const sync = traffic * (has('ddp') ? 0.6 : 1) * (zero ? 1.52 : shard ? (pipeline ? 1.1 : 1.4) : 0.85)
   const routeLoss = moe ? (has('experts') ? 0.9 : 0.76) : 1
   const occupancy = Math.min(1, (((0.25 + active) * 512) / count) ** 0.24)
+  const platform = familyOf(gpu)
+  const runtime =
+    platform === 'TPU' ? (moe ? 0.9 : 1.12) : platform === 'NPU' ? (has('ddp') ? 0.96 : 0.82) : 1
   const utilization =
-    (base * feed * routeLoss * occupancy * (fp8 ? 0.82 : 1) * (shard && !pipeline ? 0.88 : 1)) / (1 + sync)
-  const tf = count * gpu.tf * utilization * (fp8 ? 2 : 1)
+    (runtime * base * feed * routeLoss * occupancy * (fp8 ? 0.82 : 1) * (shard && !pipeline ? 0.88 : 1)) /
+    (1 + sync)
+  const tf = count * gpu.tf * utilization * (fp8 ? (gpu.fp8 ?? 2) : 1)
   const days = flops / (tf * 1e12 * DAY)
   const quarters = Math.ceil(days / 90)
   const tariff = quote(lab)
   const dataRate = plan.data === 'web' ? 1850 : plan.data === 'curated' ? 16800 : 8600
-  const dataCost = Math.ceil(tokens * dataRate * (has('bpe') ? 0.88 : 1) * (has('dedup') ? 0.85 : 1))
+  const dataCost = Math.ceil(
+    tokens * dataRate * (source?.rate ?? 1) * (has('bpe') ? 0.88 : 1) * (has('dedup') ? 0.85 : 1),
+  )
   const rentalCost = lab.cloud ? quarters * tariff.rental : 0
   const powerCost = lab.cloud ? 0 : Math.ceil(tariff.fullPower * (days / 90))
   const ok = errors.length === 0
@@ -243,7 +263,7 @@ export function estimate(lab: Lab, plan: Plan): Estimate {
     warnings.push(
       tr(
         '独占集群也需要一年以上，优先尝试较小规模或扩容。',
-        'Training takes over a year on the full cluster. Try a smaller run or add GPUs.',
+        'Training takes over a year on the full cluster. Try a smaller run or add chips.',
       ),
     )
   return {
@@ -331,7 +351,8 @@ export function evaluate(lab: Lab, plan: Plan): Model {
       (has('cot') ? 2 : 0) +
       (has('grpo') ? 3 : 0) +
       (has('reasoning') ? 3 : 0)
-  const raw = base + corpus + common + context + specialized
+  const source = sourceOf(plan)
+  const raw = base + corpus + common + context + specialized + (source?.skill ?? 0)
   const score = (value: number) => fixed(clamp(value, 0, 100), 1)
   // 对高分段压缩，避免所有大模型轻易同分。
   const quality = score(raw <= 88 ? raw : 88 + 12 * (1 - Math.exp(-(raw - 88) / 11)))
@@ -346,7 +367,8 @@ export function evaluate(lab: Lab, plan: Plan): Model {
       (has('verify') ? 5 : synthetic ? -9 : 0) +
       (has('rlhf') && !encoder ? 15 : 0) +
       (has('dpo') ? 9 : 0) +
-      (plan.data === 'curated' ? 3 : 0),
+      (plan.data === 'curated' ? 3 : 0) +
+      (source?.safety ?? 0),
   )
   const reasoning = score(
     quality * (encoder ? 0.66 : 0.76) +
@@ -455,19 +477,19 @@ export function serve(lab: Lab, model: Model): Serving {
     errors.push(
       tr(
         `单路服务至少需要每卡 ${required} GB 显存，请扩容或压缩权重。`,
-        `Serving one request needs at least ${required} GB of VRAM per GPU. Add GPUs or compress the weights.`,
+        `Serving one request needs at least ${required} GB of memory per chip. Add chips or compress the weights.`,
       ),
     )
   }
   if (lab.ram < 8)
     errors.push(
-      tr('部署需要每卡至少 8 GB 主机内存。', 'Deployment requires at least 8 GB of host RAM per GPU.'),
+      tr('部署需要每卡至少 8 GB 主机内存。', 'Deployment requires at least 8 GB of host RAM per chip.'),
     )
   else if (built('engram') && lab.ram < 64)
     errors.push(
       tr(
         '当前模型启用了条件记忆，部署需每卡 64 GB 主机内存。',
-        'This model uses Engram and needs 64 GB of host RAM per GPU for deployment.',
+        'This model uses Engram and needs 64 GB of host RAM per chip for deployment.',
       ),
     )
   if (best.batch && best.batch <= 3 && !encoder)

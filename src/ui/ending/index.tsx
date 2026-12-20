@@ -10,7 +10,7 @@ import { KeyStat, Line, Link, Tabs } from '../Elements'
 import { Records } from '../Records'
 import type { MetaProps } from '../App'
 
-export default function Ending({ session, game: s, open, close, restore }: MetaProps) {
+export default function Ending({ hasCompetition, session, game: s, open, close, restore }: MetaProps) {
   const [tab, setTab] = useState(0)
   const value = finance(s).value
   const earned = s.status === 'won' ? victories(s, value) : []
@@ -136,6 +136,15 @@ export default function Ending({ session, game: s, open, close, restore }: MetaP
               </Line>
             ))}
             <hr />
+            <Link onClick={() => open('missions')}>
+              {tr('委托印章', 'Contract stamps')} · {s.ledger.filter(l => l.medal?.success).length}/13
+            </Link>
+            <Link onClick={() => open('evaluation')}>
+              {tr('评测与合规记录', 'Evaluation & review history')}
+            </Link>
+            {hasCompetition && (
+              <Link onClick={() => open('competition')}>{tr('模式大厅', 'Game modes')}</Link>
+            )}
             <h3>{tr('关键季度', 'Key quarters')}</h3>
             <div className="highpoints">
               {highpoints.map(
@@ -166,7 +175,7 @@ export default function Ending({ session, game: s, open, close, restore }: MetaP
                 </button>
                 <button
                   className="btn accent-btn"
-                  onClick={() => restore(newSession(s.name, s.seed, s.expert))}
+                  onClick={() => restore(newSession(s.name, s.seed, s.expert, s.historical))}
                 >
                   {tr('同种子再来一局', 'Replay this seed')}
                 </button>

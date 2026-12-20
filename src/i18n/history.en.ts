@@ -1,5 +1,7 @@
+import { industryEn } from '../history/industry'
 // Keep source names here. The UI applies aliases after localization.
 export const historyEn: Record<string, { title: string; body: string; actor: string }> = {
+  ...industryEn,
   // 2017
   transformer: {
     actor: 'Google',

@@ -1,3 +1,6 @@
+import type { Step } from './onboarding/lesson'
+import { CampusActivity } from './CampusActivity'
+import { Signals, type Layer } from './pulse/SignalLayer'
 import { artUrl } from './assets'
 import { tr, isEn } from '../i18n'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
@@ -21,7 +24,8 @@ import {
 } from 'lucide-react'
 import type { Game, Path } from '../game/types'
 import { sites } from '../game/sites'
-import type { PanelName } from './contracts'
+import type { PanelProps } from './contracts'
+import type { outlook } from '../game/business'
 import { cap } from '../game/format'
 import { goals, paths } from '../game/ages'
 
@@ -66,13 +70,13 @@ function campusTiles(s: Game): Tile[] {
 function pinName(t: Tile, phone: boolean, small: boolean, company: string) {
   if (!small && !phone) return t.id === 'staff' ? company : t.name
   if (t.id === 'staff') return tr('总部', 'HQ')
-  if (t.id === 'capital') return tr('资本市场', 'Markets')
+  if (t.id === 'capital') return small ? tr('资本', 'Fin.') : tr('资本市场', 'Markets')
   if (!small) return t.name
   return {
     research: tr('科研', 'R&D'),
-    fleet: tr('算力', 'GPUs'),
+    fleet: tr('算力', 'Chips'),
     train: tr('训练', 'Train'),
-    product: tr('产品', 'Products'),
+    product: tr('产品', 'Apps'),
     news: tr('行业', 'News'),
     science: tr('科技', 'Lab'),
     ecosystem: tr('生态', 'Hub'),
@@ -101,13 +105,13 @@ function layout(w: number, h: number, view: View, tiles: Tile[]) {
     extraY = maxY - minY - 2
   const r =
     (phone
-      ? Math.min((w - 21) / (5.53 + extraX), (h - 154) / (3.86 + extraY))
-      : Math.min((w - left - 65) / (5.91 + extraX), (h - 52) / (3.85 + extraY))) * zoom
+      ? Math.min((w - 21) / (5.53 + extraX), (h - 204) / (3.86 + extraY))
+      : Math.min((w - left - 65) / (5.91 + extraX), (h - 76) / (3.85 + extraY))) * zoom
   const unit = Math.max(r, 34)
   const dx = ((spread * Math.sqrt(3)) / 2) * unit
   const dy = spread * 1.5 * sine * unit
   const cx = (w + left) * 0.5 + view.x - ((minX + maxX) * dx) / 2
-  const cy = h * 0.5 + view.y + (phone ? 10 : 4) - ((minY + maxY) * dy) / 2
+  const cy = h * 0.5 + view.y + (phone ? -9 : -5) - ((minY + maxY) * dy) / 2
   const centers = tiles.map(t => ({ ...t, x: cx + t.col * dx, y: cy + t.row * dy }))
   return { phone, unit, cx, cy, dx, dy, centers }
 }
@@ -125,7 +129,7 @@ function hex(g: CanvasRenderingContext2D, x: number, y: number, r: number) {
 }
 
 const imgs = new Map<string, HTMLImageElement>()
-function loadArt(tiles: Tile[], redraw: () => void) {
+function loadArt(tiles: Tile[], redraw?: () => void) {
   for (const id of [...tiles.map(t => t.img), 'hq2', 'hq3']) {
     let el = imgs.get(id)
     if (!el) {
@@ -133,7 +137,15 @@ function loadArt(tiles: Tile[], redraw: () => void) {
       el.src = artUrl('campus/' + id + '.webp')
       imgs.set(id, el)
     }
-    if (!el.complete) el.onload = redraw
+    if (!el.complete) {
+      const image = el
+      image.onload = redraw
+        ? () => {
+            image.onload = null
+            redraw()
+          }
+        : null
+    }
   }
 }
 function paint(
@@ -240,8 +252,13 @@ export function toggleFullscreen() {
   else if (document.documentElement.requestFullscreen)
     void document.documentElement.requestFullscreen().catch(() => {})
 }
-type Props = { game: Game; open: (p: PanelName, path?: Path) => void; paused: boolean }
-export function Campus({ game, open, paused }: Props) {
+type Props = Pick<PanelProps, 'game' | 'open' | 'dispatch'> & {
+  lesson?: Step | null
+  forecast: ReturnType<typeof outlook>
+  paused: boolean
+  covered: boolean
+}
+export function Campus({ game, lesson, open, dispatch, forecast, paused, covered }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 1, h: 1 })
@@ -249,6 +266,8 @@ export function Campus({ game, open, paused }: Props) {
   const [full, setFull] = useState(false)
   const [hover, setHover] = useState('')
   const [drag, setDrag] = useState(false)
+  const [layer, setLayer] = useState<Layer>('actions')
+  const [freeze, setFreeze] = useState(false)
   const pointer = useRef<{
     x: number
     y: number
@@ -260,8 +279,8 @@ export function Campus({ game, open, paused }: Props) {
   const touches = useRef(new Map<number, P>())
   const pinch = useRef<{ distance: number; center: P; start: View; anchor: P } | null>(null)
   const level = game.age.index < 1 ? 1 : game.age.index < 3 ? 2 : 3
-  const focus =
-    game.age.index === 0 && game.status === 'playing'
+  const focus = lesson ? (lesson === 'launch' ? 'train' : lesson) :
+    layer === 'actions' && game.ap > 0 && game.age.index === 0 && game.status === 'playing'
       ? goals(game).find(e => !e.achieved && !(e.tab === 'train' && game.job))?.tab || ''
       : ''
   const tiles = campusTiles(game)
@@ -290,37 +309,56 @@ export function Campus({ game, open, paused }: Props) {
       document.removeEventListener('fullscreenchange', observe)
     }
   }, [])
+  const hoveredTile = paused ? '' : hover
+  const focusedTile = game.job && focus === 'product' ? '' : focus
   useLayoutEffect(() => {
-    let alive = true
-    const draw = () => {
-      if (alive && canvas.current)
-        paint(
-          canvas.current,
-          w,
-          h,
-          view,
-          paused ? '' : hover,
-          level,
-          game.job && focus === 'product' ? '' : focus,
-          tiles,
-        )
+    // A full-screen lobby can warm the art cache without rasterizing the hidden campus.
+    if (covered || w <= 1 || h <= 1) {
+      loadArt(tiles)
+      return
     }
-    loadArt(tiles, draw)
+    let alive = true
+    let frame: number | undefined
+    const draw = () => {
+      frame = undefined
+      if (alive && canvas.current) paint(canvas.current, w, h, view, hoveredTile, level, focusedTile, tiles)
+    }
+    // Several buildings typically finish loading together. Batch their shadows and sprites.
+    loadArt(tiles, () => {
+      if (alive && frame === undefined) frame = requestAnimationFrame(draw)
+    })
     draw()
     return () => {
       alive = false
+      if (frame !== undefined) cancelAnimationFrame(frame)
     }
-  }, [w, h, view, hover, level, focus, paused, game.job, tileKey])
+  }, [w, h, view, hoveredTile, level, focusedTile, covered, tileKey])
   useEffect(() => {
-    const el = canvas.current!
+    const el = box.current!
     const wheel = (e: WheelEvent) => {
-      if (e.ctrlKey || e.metaKey || paused) return
+      if (e.ctrlKey || e.metaKey || paused || touches.current.size) return
+      if (!(e.target instanceof Element && e.target.closest('canvas, .map-pin, .signal'))) return
       e.preventDefault()
-      setView(v => ({ ...v, zoom: cap(v.zoom * Math.exp(-0.00155 * e.deltaY), 0.68, 1.75) }))
+      const rect = el.getBoundingClientRect()
+      const px = e.clientX - rect.left, py = e.clientY - rect.top
+      const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? h : 1)
+      setView(v => {
+        const zoom = cap(v.zoom * Math.exp(-0.00155 * dy), 0.68, 1.75)
+        if (zoom === v.zoom) return v
+        // Keep the same point under the cursor, including at minimum tile size.
+        const before = layout(w, h, v, tiles)
+        const after = layout(w, h, { ...v, zoom }, tiles)
+        const scale = after.unit / before.unit
+        return {
+          zoom,
+          x: cap(v.x + px - after.cx - (px - before.cx) * scale, -w * 0.62, w * 0.62),
+          y: cap(v.y + py - after.cy - (py - before.cy) * scale, -h * 0.62, h * 0.62),
+        }
+      })
     }
     el.addEventListener('wheel', wheel, { passive: false })
     return () => el.removeEventListener('wheel', wheel)
-  }, [paused])
+  }, [paused, w, h, tileKey])
   function measureTouch() {
     const [a, b] = touches.current.values()
     return {
@@ -350,19 +388,16 @@ export function Campus({ game, open, paused }: Props) {
     return t?.id ?? ''
   }
   return (
-    <div ref={box} className="campus" data-zoom={view.zoom.toFixed(2)}>
-      <canvas
-        ref={canvas}
-        aria-label={tr(
-          '总部与六个可交互园区。可拖动地图，双指或滚轮缩放。',
-          'Headquarters and six interactive districts. Drag to pan. Pinch or scroll to zoom.',
-        )}
-        style={{ cursor: drag ? 'grabbing' : hover ? 'pointer' : 'grab' }}
+    <div ref={box} className="campus" data-map-layer={layer} data-static={freeze||paused} data-zoom={view.zoom.toFixed(2)}
         onPointerDown={e => {
           if (e.button !== 0 || touches.current.size >= 2) return
-          e.currentTarget.setPointerCapture(e.pointerId)
+          const background = e.target === canvas.current
+          if (!background && !(e.target instanceof Element && e.target.closest('.signal, .map-pin'))) return
+          // Leave a single tap on its button. The canvas owns both pointers during a pinch.
+          if (background) canvas.current!.setPointerCapture(e.pointerId)
           touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
           if (touches.current.size === 2) {
+            for (const id of touches.current.keys()) canvas.current!.setPointerCapture(id)
             const { distance, center } = measureTouch()
             const rect = e.currentTarget.getBoundingClientRect()
             const { cx, cy } = layout(w, h, view, tiles)
@@ -382,7 +417,7 @@ export function Campus({ game, open, paused }: Props) {
             x: e.clientX,
             y: e.clientY,
             start: view,
-            id: target(e.clientX, e.clientY),
+            id: background ? target(e.clientX, e.clientY) : '',
             drag: false,
           }
         }}
@@ -404,7 +439,7 @@ export function Campus({ game, open, paused }: Props) {
           }
           const p = pointer.current
           if (!p) {
-            setHover(target(e.clientX, e.clientY))
+            if (e.target === canvas.current) setHover(target(e.clientX, e.clientY))
             return
           }
           if (p.pid !== e.pointerId) return
@@ -412,6 +447,7 @@ export function Campus({ game, open, paused }: Props) {
             dy = e.clientY - p.y
           if (!p.drag && Math.hypot(dx, dy) > 5) {
             p.drag = true
+            canvas.current!.setPointerCapture(e.pointerId)
             setDrag(true)
             setHover('')
           }
@@ -434,13 +470,22 @@ export function Campus({ game, open, paused }: Props) {
           if (p.id && p.id === t && t && !p.drag) visit(t)
           setHover('')
         }}
-        onPointerCancel={stopGesture}
+        onPointerCancel={e => {if (touches.current.has(e.pointerId)) stopGesture()}}
         onLostPointerCapture={e => {
-          if (touches.current.has(e.pointerId)) stopGesture()
+          if (e.target === canvas.current && touches.current.has(e.pointerId)) stopGesture()
         }}
+      >
+      <canvas
+        ref={canvas}
+        aria-label={tr(
+          '总部与六个可交互园区。可拖动地图，双指或滚轮缩放。',
+          'Headquarters and six interactive districts. Drag to pan. Pinch or scroll to zoom.',
+        )}
+        style={{ cursor: drag ? 'grabbing' : hover ? 'pointer' : 'grab' }}
         onPointerLeave={() => setHover('')}
         onDoubleClick={() => setView(origin)}
       />
+      <CampusActivity centers={centers} unit={unit} paused={paused||freeze} hover={paused?'':hover} game={game}/>
       {centers.map(t => {
         const hot = (t.id === focus && !(game.job && t.id === 'product')) || game.project?.path === t.id
         return (
@@ -451,12 +496,13 @@ export function Campus({ game, open, paused }: Props) {
             title={t.name}
             className={
               'map-pin ' +
-              (unit < 76 ? 'small-pin ' : '') +
+              (unit < 76 || (isEn() && unit < 112 && t.id === 'capital') ? 'small-pin ' : '') +
+              (unit < 50 ? 'micro-pin ' : '') +
               (t.id === 'staff' ? 'main-pin ' : '') +
               (hover === t.id ? 'raised ' : '') +
               (hot ? 'hot-pin' : '')
             }
-            style={{ left: t.x, top: t.y + unit * (phone ? 0.48 : 0.49) } as CSSProperties}
+            style={{ left: t.x, top: t.y + unit * (phone ? 0.48 : 0.49), maxWidth:t.id==='staff'?Math.min(unit*1.35,180):undefined } as CSSProperties}
             onMouseEnter={() => setHover(t.id)}
             onMouseLeave={() => setHover('')}
             onFocus={() => setHover(t.id)}
@@ -467,11 +513,13 @@ export function Campus({ game, open, paused }: Props) {
             }}
           >
             <t.icon size={15} strokeWidth={1.9} />
-            <span>{pinName(t, phone, unit < (isEn() ? 57 : 54), game.name)}</span>
+            <span>{pinName(t, phone || (isEn() && unit < 112 && t.id === 'capital'), unit < (isEn() ? 64 : 60), game.name)}</span>
             {(hot || (t.id === 'train' && game.job)) && <i />}
           </button>
         )
       })}
+      {!lesson && <Signals {...{game, forecast, dispatch, open, centers, unit, w, h, phone, layer, setLayer, paused, freeze}}
+        toggleFreeze={()=>setFreeze(v=>!v)} dragging={drag}/>}
       <div className="map-tools">
         <button
           title={tr('放大', 'Zoom in')}

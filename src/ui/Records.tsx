@@ -1,3 +1,8 @@
+import { ACCELERATORS } from '../lab'
+import { corpora, type CorpusId } from '../lab/data'
+import { trialName } from '../game/trials'
+import { centerTiers, storageTiers } from '../game/facility'
+import { mixes } from '../game/format'
 import { tr, labels } from '../i18n'
 import { useState } from 'react'
 import { ArrowLeft, ArrowRight, History, GitBranch } from 'lucide-react'
@@ -245,11 +250,25 @@ export function Records({
         </h3>
         <div className="grid3">
           <KeyStat label={tr('团队', 'Team')}>{short(l.team)}</KeyStat>
-          <KeyStat label="GPU">{short(l.gpu)}</KeyStat>
+          <KeyStat label={tr('芯片', 'Chips')}>{short(l.gpu)}</KeyStat>
           <KeyStat label={tr('信任', 'Trust')}>{l.trust}</KeyStat>
         </div>
         <div>
           <Line label={tr('工作重心', 'Team focus')}>{focuses[l.focus]}</Line>
+          {l.gpu > 0 && (
+            <Line label={tr('硬件', 'Hardware')}>
+              {ACCELERATORS.find(d => d.id === l.device)?.name} {l.routing ? ' · +12%' : ''}
+            </Line>
+          )}
+          <Line label={tr('数据中心', 'Data center')}>
+            {centerTiers()[l.facility.center].label} · {storageTiers()[l.facility.storage].label}
+          </Line>
+          {l.trial && <Line label={tr('技术试点', 'Trial')}>{trialName(l.trial)}</Line>}
+          {l.corpus && (
+            <Line label={tr('线上语料', 'Live data')}>
+              {corpora()[l.corpus as CorpusId]?.name ?? mixes[l.corpus as keyof typeof mixes]}
+            </Line>
+          )}
           <Line label={tr('训练配额', 'Training cap')}>{pct(l.allocation)}</Line>
           {l.online && (
             <>

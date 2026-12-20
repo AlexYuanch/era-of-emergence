@@ -1,3 +1,6 @@
+import { experimentIds } from './experiments'
+import { trialIds } from './trials'
+import { corpusIds } from '../lab/data'
 import { tr } from '../i18n'
 import { z } from 'zod'
 import type { Action, Game } from './types'
@@ -12,6 +15,7 @@ const plan = z.object({
   tokens: z.number().positive().max(1e6),
   context: integer,
   data: z.enum(['web', 'curated', 'synthetic']),
+  source: z.enum(corpusIds).optional(),
   parallel: z.enum(['dp', 'shard', 'zero']),
 })
 const order = z.discriminatedUnion('type', [
@@ -20,6 +24,24 @@ const order = z.discriminatedUnion('type', [
   z.object({ type: z.enum(['draw', 'repay']), amount: integer }),
 ])
 const command = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('distill'),
+    parent: integer,
+    ratio: z.union([z.literal(0.5), z.literal(0.25)]),
+    parallel: z.enum(['dp', 'shard', 'zero']),
+    name: word,
+  }),
+  z.object({ type: z.literal('experiment'), id: z.enum(experimentIds), answer: integer.max(65535) }),
+  z.object({ type: z.literal('assess'), model: integer, answers: z.string().regex(/^[01]{3}$/) }),
+  z.object({ type: z.literal('trial'), id: z.enum(['standard', ...trialIds]) }),
+  z.object({ type: z.literal('mission'), route: z.enum(['lab', 'market']) }),
+  z.object({ type: z.literal('route'), turns: z.string().regex(/^[0-3]{9}$|^[0-3]{16}$/) }),
+  z.object({
+    type: z.literal('facility'),
+    facility: z.object({ storage: integer.max(3), center: integer.max(3) }),
+  }),
+  z.object({ type: z.literal('sprint'), channel: z.enum(['open', 'api', 'enterprise']) }),
+  z.object({ type: z.literal('pilot'), channel: z.enum(['open', 'api', 'enterprise']) }),
   z.object({ type: z.literal('rename'), name: word }),
   z.object({
     type: z.literal('fleet'),
@@ -56,6 +78,8 @@ const command = z.discriminatedUnion('type', [
 export const MAX_ACTIONS = 4096
 const schema = z.object({
   format: z.literal('eoe-1'),
+  expansionAt: integer.max(39).optional(),
+  historical: z.boolean().optional(),
   seed: integer.max(4294967295),
   expert: z.boolean(),
   company: word,
@@ -63,6 +87,8 @@ const schema = z.object({
 })
 export interface Trace {
   format: 'eoe-1'
+  expansionAt?: number
+  historical?: boolean
   seed: number
   expert: boolean
   company: string
@@ -73,9 +99,25 @@ export interface Session {
   trace: Trace
 }
 
-export function newSession(name = defaultCompany(), seed = 20170612, expert = false): Session {
-  const game = createGame(name, seed, expert)
-  return { game, trace: { format: 'eoe-1', seed: game.seed, expert, company: game.name, actions: [] } }
+export function newSession(
+  name = defaultCompany(),
+  seed = 20170612,
+  expert = false,
+  historical = true,
+): Session {
+  const game = createGame(name, seed, expert, historical)
+  return {
+    game,
+    trace: {
+      format: 'eoe-1',
+      expansionAt: 0,
+      historical,
+      seed: game.seed,
+      expert,
+      company: game.name,
+      actions: [],
+    },
+  }
 }
 // 预留每季必须处理的事件、方针、行动与结算，极端重复操作也不会写出无法读回的存档。
 export function atLimit(game: Game, length: number, a: Action) {
@@ -84,7 +126,11 @@ export function atLimit(game: Game, length: number, a: Action) {
   return optional && length >= MAX_ACTIONS - 12 * (39 - game.turn)
 }
 export function runTrace(trace: Trace): Session {
-  let game = createGame(trace.company, trace.seed, trace.expert)
+  // A v1.0 trace has no marker. Never insert a decision into a recorded quarter.
+  const expansionAt =
+    trace.expansionAt ??
+    (trace.actions.length ? Math.min(39, trace.actions.filter(a => a.type === 'next').length + 1) : 0)
+  let game = createGame(trace.company, trace.seed, trace.expert, trace.historical ?? false, expansionAt)
   for (const [index, a] of trace.actions.entries()) {
     if (atLimit(game, index, a)) throw new Error(tr('可选操作过多', 'Too many optional commands'))
     const result = act(game, a)
@@ -94,7 +140,7 @@ export function runTrace(trace: Trace): Session {
       )
     game = result.game
   }
-  return { game, trace }
+  return { game, trace: { ...trace, expansionAt } }
 }
 export function loadText(body: string) {
   if (body.length > 1_000_000) throw new Error(tr('存档过大', 'Save file too large'))
@@ -118,7 +164,11 @@ export function branchAt(session: Session, turn: number): Session {
   while (settled < turn && end < session.trace.actions.length) {
     if (session.trace.actions[end++].type === 'next') settled++
   }
-  return runTrace({ ...session.trace, actions: session.trace.actions.slice(0, end) })
+  return runTrace({
+    ...session.trace,
+    expansionAt: Math.min(session.game.expansionAt, turn),
+    actions: session.trace.actions.slice(0, end),
+  })
 }
 export const slots = ['auto', '1', '2', '3', 'previous'] as const
 export type Slot = (typeof slots)[number]

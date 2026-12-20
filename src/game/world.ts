@@ -61,6 +61,9 @@ const substitutions: [RegExp, string, string?][] = [
   [/Scout/g, 'Scuot'],
   [/Maverick/g, 'Mavreick'],
   [/Speciale/g, 'Specaile'],
+  [/Huawei/g, 'Hwauei'],
+  [/New York Times/g, 'New York Ledger'],
+  [/纽约时报/g, '纽约纪事报'],
   [/Azure/g, 'Azrue'],
 ]
 export function alias(text: string) {
@@ -89,9 +92,32 @@ export function archiveMatch(item: Milestone, query: string) {
 export function events(turn: number) {
   return history
     .filter(e => e.turn === turn)
-    .sort((a, b) => b.strength - a.strength || a.date.localeCompare(b.date))
+    .sort(
+      (a, b) =>
+        Number(!!a.topic) - Number(!!b.topic) || b.strength - a.strength || a.date.localeCompare(b.date),
+    )
     .map(localizeEvent)
 }
+export const topicNames = labels(
+  {
+    compute: '算力迭代',
+    storage: '数据中心',
+    data: '训练数据',
+    ethics: '伦理与隐私',
+    court: '法律案件',
+    experiment: '研究前沿',
+    platform: '行业应用',
+  },
+  {
+    compute: 'Hardware',
+    storage: 'Data centers',
+    data: 'Training data',
+    ethics: 'Ethics & privacy',
+    court: 'Legal cases',
+    experiment: 'Research',
+    platform: 'Industry applications',
+  },
+)
 export const impactNames = labels(
   {
     quality: '能力竞赛',
@@ -164,6 +190,7 @@ export function defenseStage(s: Game, k: string) {
   return 'train'
 }
 export function effectText(event: Milestone, s: Game) {
+  if (event.topic) return topicNames[event.topic]
   const k = event.strength
   const blocked = protectedBy(s, event)
   switch (event.impact) {
@@ -200,7 +227,7 @@ export function effectText(event: Milestone, s: Game) {
 }
 /** 同领域只结算最强的一条，同级按最早公开时间排序。 */
 export function activeEvents(t: number) {
-  const all = events(t)
+  const all = events(t).filter(e => !e.topic)
   return all.filter((e, i) => all.findIndex(x => x.impact === e.impact) === i)
 }
 export function effects(s: Game) {
@@ -438,7 +465,9 @@ export function competitors(turn: number, expert = false) {
       if (actor !== 'OpenAI' && !records.some(x => x.actor === actor)) return []
       const update = records.findLast(x => tracks[x.id])
       const [family, zh, en] = update ? tracks[update.id] : [initial, focus, firstFocus[actor]]
-      const recent = records.filter(x => x.turn >= turn - 2).reduce((acc, x) => acc + x.strength, 0)
+      const recent = records
+        .filter(x => !x.topic && x.turn >= turn - 2)
+        .reduce((acc, x) => acc + x.strength, 0)
       const capability = decimal(
         cap(
           frontier(turn) * skill -

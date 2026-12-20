@@ -1,6 +1,6 @@
 import { tr } from '../../i18n'
 import { useState } from 'react'
-import { finance, outlook, researchGain } from '../../game/business'
+import { finance, outlook } from '../../game/business'
 import { deltaMoney, pct, short, when, yuan } from '../../game/format'
 import { Hint, KeyStat, Line, Link, Tabs } from '../Elements'
 import type { PanelProps } from '../contracts'
@@ -68,14 +68,23 @@ export default function Report({ game: s, open }: PanelProps) {
                 {deltaMoney(-f.office)}
               </Line>
               <Line label={s.fleet.cloud ? tr('云集群租金', 'Cloud rent') : tr('机房电费', 'Electricity')}>
-                {deltaMoney(-f.compute)}
+                {deltaMoney(f.facility.rent - f.compute)}
               </Line>
+              {f.facility.rent > 0 && (
+                <Line label={tr('外租存储', 'Offsite storage')}>{deltaMoney(-f.facility.rent)}</Line>
+              )}
               <Line label={tr('服务交付与合规成本', 'Delivery and compliance')}>
                 {deltaMoney(-f.delivery)}
               </Line>
               <Line label={tr('贷款利息', 'Interest due')}>{deltaMoney(-f.interest)}</Line>
-              <Line label={tr('结算净变动', 'Net change at settlement')} tone={f.net < 0 ? 'warn' : 'total'}>
-                {deltaMoney(f.net)}
+              {!!f.medal?.cash && (
+                <Line label={tr('限时委托奖金', 'Contract reward')}>{deltaMoney(f.medal.cash)}</Line>
+              )}
+              <Line
+                label={tr('结算净变动', 'Net change at settlement')}
+                tone={f.settlement < 0 ? 'warn' : 'total'}
+              >
+                {deltaMoney(f.settlement)}
               </Line>
             </div>
             <p>
@@ -108,7 +117,7 @@ export default function Report({ game: s, open }: PanelProps) {
               <Line label={tr('预计活跃', 'Est. active users')}>{short(f.users)}</Line>
               <Line label={tr('预计服务满足率', 'Est. demand served')}>{pct(f.sla, 1)}</Line>
               <Line label={tr('集群综合占用', 'Cluster load')}>{pct(f.utilization, 1)}</Line>
-              <Line label={tr('本季科研产出', 'Research output')}>+{researchGain(s)}</Line>
+              <Line label={tr('本季科研产出', 'Research output')}>+{f.pointGain}</Line>
               <Line label={tr('信任变化', 'Trust')}>
                 {s.trust} → {Math.max(0, Math.min(s.trust + f.trustChange, 100))}
               </Line>

@@ -1,8 +1,31 @@
 # 行业年表与技术冲击
 
-[年表数据](../src/history/index.ts)覆盖 **2017 Q2 至 2026 Q4 的 39 个季度**。收录 163 条可追溯记录，包括 113 条模型动态、29 条研究进展、13 条产业消息和 8 条政策事件。资料核对至 2026 年 12 月 20 日，最晚一条是 [12 月 18 日发布的实时视频模型](https://deploymentsafety.openai.com/gpt-live-1-2)。年末结算由游戏推演，未填入后续日期的新闻或收盘价。
+[年表数据](../src/history/index.ts)覆盖 **2017 Q2 至 2026 Q4 的 39 个季度**。收录 335 条可追溯记录。资料核对至 2026 年 12 月 20 日，最晚一条是 [12 月 18 日发布的实时视频模型](https://deploymentsafety.openai.com/gpt-live-1-2)。年末结算由游戏推演，未填入后续日期的新闻或收盘价。
 
-游戏中使用化名。下文和资料链接保留真实名称，便于查证。年表选取影响研发或经营的节点，未穷尽所有快照、预览版、地区和渠道的上线记录。
+经营界面使用化名。史实图谱、下文和资料链接保留原名，便于查证。年表选取影响研发或经营的节点，未穷尽所有快照、预览版、地区和渠道的上线记录。
+
+**按 `7`，进入「史实图谱」。** 横轴是年份，纵轴是 11 类事件。颜色越深，当年记录越多。默认只显示当前季度以前和当季的记录。勾选剧透可以查未来资料，未来的设备、训练配方和实验仍有时间限制。
+
+| 领域 | 图谱条目 | 可尝试的操作 |
+| --- | ---: | --- |
+| 模型、研究 | 113、97 | 对照论文，开展技术试点，记录图形实验 |
+| GPU、TPU、NPU、Trainium | 16、11、7、3 | 区分亮相与可用季度，直接查看已开放芯片报价 |
+| 数据中心、训练数据 | 17、16 | 扩建存储、配置语料、对照核查量 |
+| 伦理隐私、司法案件、产业政策 | 19、6、30 | 盲评、检查过往决策与授权记录 |
+
+图谱按[单一主分类](../src/history/atlas.ts)计数。原有 163 条事件参与市场结算。[基础设施与治理](../src/history/industry.ts)和[研究与产品](../src/history/advances.ts)补充了 172 个节点，供实验、技术试点、硬件与语料开放、委托和决策使用。它们不会给同一季叠加第二轮统一涨跌。
+
+[A11 神经网络引擎](https://www.apple.com/newsroom/2017/09/the-future-is-here-iphone-x/)、[搭载麒麟 970 的 Mate 10](https://www.huawei.com/en/news/2017/10/HUAWEI-Mate10-Mate10Pro) 和 [Edge TPU](https://cloud.google.com/blog/products/gcp/unlocking-data-analytics-and-machine-learning-for-more-businesses) 属于设备和边缘计算节点。图谱将它们与可采购的训练硬件分开。端侧预处理与 [Inferentia 推理分流](https://aws.amazon.com/blogs/aws/amazon-ec2-update-inf1-instances-with-aws-inferentia-chips-for-high-performance-cost-effective-inferencing/) 在游戏里作为服务试点体验。
+
+### 从一篇论文追到本局部署
+
+切换到**技术演进**，从[20 条主题时间线](../src/history/paths.ts)中选一条。227 条不同的原始记录按日期排列，部分事件同时属于多个主题。时间线表示公开先后，研究的前置要求以科技树为准。
+
+[![GPU 代际与本局采用记录](screenshots/evolution-zh.webp)](screenshots/evolution-zh.webp)
+
+- 选择「注意力与长上下文」，点年份柱跳到该年首条记录。选择 GQA 可操作分组实验，也可以直接查看对应研发。
+- 选择 GPU、TPU、NPU 或 Trainium，比较已开放设备的内存、带宽。条形长度按当前主题最大值归一化。事件日期取公开时间，卡片另列游戏采购季度。点开未来剧透只能预览。
+- 橙色勾代表[本局记录](../src/game/footprints.ts)。实际完成实验、采用试点、配置设备、训练版本、完成研发或作出改编议题决策后显示。重放、分支或撤销会重建记录，无额外分数。
 
 ## 1. 哪些事件改变本季经营
 
@@ -12,7 +35,7 @@
 
 以 2024 Q2 为例，5 月 6 日的 [DeepSeek-V2](https://github.com/deepseek-ai/DeepSeek-V2) 与 6 月 24 日的 [Mooncake 论文](https://arxiv.org/abs/2407.00079) 都属于三级效率冲击。该季只结算前者。若当前上线模型已使用 MLA，服务单价受到的冲击从 12% 缩小到 3%。仅研究出 MLA 时，仍需训练并上线采用该架构的模型。同期的 [GPT-4o](https://openai.com/index/hello-gpt-4o/) 属于市场扩张，可同时拉动需求。
 
-在「本季动态」中点击一项经营影响，可以直接展开决定该项数值的事件。若相应课题的条件、科研点和行动点都已满足，部分事件会显示带成本的研究按钮。研发、训练和发布分别结算。新训练最早在季末完成，下一季才能上线。若手中已有采用 MLA 的生成模型，当季切换到它即可降低本季的价格冲击。研究相关技术本身不会撤销能力门槛或市场需求变化。
+在「本季动态」中点击一项经营影响，可以直接展开决定该项数值的事件。若相应课题的条件、科研点和行动点都已满足，部分事件会显示带成本的研究按钮。研发、训练和发布分别结算。除首季的园区试发外，新训练最早在季末完成，下一季才能上线。若手中已有采用 MLA 的生成模型，当季切换到它即可降低本季的价格冲击。研究相关技术本身不会撤销能力门槛或市场需求变化。
 
 ## 2. 都在优化注意力，节省的是什么
 
@@ -48,12 +71,22 @@
 
 展开新闻后可通过「查看厂商轨迹」定位到同一条历史记录。「历史档案」默认仅查到当前季度，勾选剧透选项才展示后续事件。检索支持化名、原名、技术和日期，忽略大小写与常见型号分隔符，例如 `DeekSeep V2` 和 `deekseep-v2`。中英文使用相同的记录 ID、日期、冲击强度和结算逻辑。
 
-## 5. 如何复核
+## 5. 从公开记录到经营选择
+
+[15 个实验](../src/game/experiments.ts)按研究或产品公开季度开放。点击「动手实验」可操作简化图示，例如[因果掩码](https://arxiv.org/abs/1706.03762)、[状态分片](https://arxiv.org/abs/1910.02054)、[注意力分块](https://arxiv.org/abs/2205.14135)、[KV 分页](https://vllm.ai/blog/2023-06-20-vllm)和[条件记忆](https://arxiv.org/abs/2601.07372)。题目用教学样例，只检查当前解法。通过实验会获得科研点，正式研究仍需在科技树完成。
+
+[24 个试点](../src/game/trials.ts)改变实际经营预测，同一时间只能启用一个。更换硬件、模型或渠道导致条件不符时，试点暂停。例如[FlashAttention-3](https://arxiv.org/abs/2407.08691)研究了 Hopper 上的优化。游戏用 H100、H200 与后续指定型号模拟设备门槛，不把论文跑分作为玩家收益。
+
+[决策分支](../src/game/responsibility.ts)取材于公开事件，出场公司和玩家的应对结果为虚构。[意大利数据保护机构公告](https://www.garanteprivacy.it/home/docweb/-/docweb-display/docweb/9870847)对应反馈数据的选择。[作家协会公告](https://authorsguild.org/news/ag-and-authors-file-class-action-suit-against-openai/)和[报社诉状](https://www.courthousenews.com/wp-content/uploads/2023/12/new-york-times-microsoft-open-ai-complaint.pdf)记载起诉与指控。游戏中的保全、听证、费用和调解均不代表真实案件进展。[Kadrey 裁定](https://law.justia.com/cases/federal/district-courts/california/candce/3%3A2023cv03417/415175/598/)应结合该案证据理解。[Bartz 和解](https://www.anthropiccopyrightsettlement.com/)与[欧盟通用人工智能义务](https://digital-strategy.ec.europa.eu/en/factpages/general-purpose-ai-obligations-under-ai-act)分别提供和解与监管背景。
+
+「核查量」取所有已发布版本中的最高值。保留台账、独立测试、清洗和审计能降低核查工作量。审计只覆盖当时已存在的版本。听证界面的 35 点门槛仅决定模拟费用，不判断授权有效性或侵权责任。
+
+## 6. 如何复核
 
 在项目根目录安装依赖后，运行以下命令可离线检查日期、季度覆盖、来源格式、五家主要厂商的代次与关键缓存技术。
 
 ```sh
-npx tsx --test src/history/history.test.ts tests/world.test.ts
+npx tsx --test src/history/history.test.ts tests/world.test.ts tests/expansion.test.ts tests/experiments.test.ts
 ```
 
 自动测试不访问互联网。公开链接指向外站，后续可能迁移或更新。新增事件时要先确认公告与报告各自的日期，保留稳定的事件 ID，再核对同季同类冲击的优先级。

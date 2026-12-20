@@ -96,7 +96,8 @@ test('科技启发、前置列表、时间和工程限制与界面语言一致',
     assert.equal(boosts.length, 16)
     for (const boost of boosts) checkText(locale, boost![0])
     const mla = TECHS.find(t => t.id === 'mla')!
-    assert.ok(researchInfo(s, mla).locked.includes(when(mla.turn - 8)))
+    assert.ok(researchInfo(s, mla).locked.includes(when(mla.turn)))
+    assert.ok(researchInfo({ ...s, historical: false }, mla).locked.includes(when(mla.turn - 8)))
     const missing = researchInfo({ ...s, turn: mla.turn }, mla)
     assert.deepEqual(
       missing.missing,
@@ -162,7 +163,7 @@ test('遍历全部事件和选项，两种语言下收益相同，耗尽现金�
       )
       cases.push({ turn, id: decision.id, choices })
     }
-    assert.equal(ids.size, 15)
+    assert.equal(ids.size, 23) // Default seed with no releases. The two-step dispute requires a release.
     return cases
   }
   assert.deepEqual(snapshot('zh'), snapshot('en'))

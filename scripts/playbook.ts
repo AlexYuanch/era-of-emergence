@@ -15,8 +15,14 @@ import { projectLock, researchInfo } from '../src/game/ages'
 import type { Action, Game, Path } from '../src/game/types'
 
 export type Strategy = Path | 'value' | 'idle' | 'stale'
-export function run(strategy: Strategy = 'value', seed = 20170612, expert = false, site: 0 | 1 = 0) {
-  let s: Game = createGame(undefined, seed, expert)
+export function run(
+  strategy: Strategy = 'value',
+  seed = 20170612,
+  expert = false,
+  site: 0 | 1 = 0,
+  historical = true,
+) {
+  let s: Game = createGame(undefined, seed, expert, historical)
   const actions: Action[] = []
   function move(a: Action) {
     const r = act(s, a)

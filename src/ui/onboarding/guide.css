@@ -1,0 +1,124 @@
+.lesson {
+  --glow:#ff8059;
+  position:relative; display:flex;gap:20px;align-items:center;flex:none;
+  padding:14px 22px;background:#202223;color:white;
+  font-size:13px;line-height:1.5;
+}
+.lesson-head {display:flex;flex:none;flex-direction:column;align-items:flex-start;gap:3px}
+.lesson-head span {color:var(--glow);font:500 12px var(--mono);white-space:nowrap}
+.lesson-head button {color:#c0c2c0;font-size:12px}
+.lesson-head button:hover {color:white;text-decoration:underline}
+.lesson ol {list-style:none;display:none;padding:0}
+.lesson-copy {flex:1;text-wrap:pretty}
+.lesson-copy p {animation:lesson-show .38s ease-out}
+.lesson-actions {display:flex;align-items:center;gap:8px;flex-shrink:0}
+.lesson-actions button {
+  min-height:36px;display:flex;align-items:center;justify-content:center;gap:8px;
+  border-radius:7px;padding:0 13px;
+  background:#fff;color:var(--ink);font-weight:600;white-space:nowrap
+}
+.lesson-actions button:hover {background:#ffdfcf}
+.lesson-actions .lesson-reset {padding:0 7px;color:#efeeeb;background:transparent}
+.lesson-actions .lesson-reset:hover {background:#414241}
+.game-shell > .lesson {padding-inline:var(--edge);z-index:3}
+.game-shell[data-lesson][data-view=campus] :is(.goals, .wire, .status-line) {display:none}
+.game-shell[data-lesson=fleet] .dock nav .start-mini {display:none}
+.game-shell[data-lesson] .map-pin.hot-pin {background:var(--accent);border-color:white;color:white}
+.game-shell[data-lesson] .map-pin.hot-pin svg {color:white}
+.game-shell[data-lesson] .map-pin.hot-pin i {display:none}
+.game-shell[data-lesson] .map-pin.hot-pin,
+.game-shell[data-lesson=next] .end-turn,
+.modal:has(.lesson[data-here=true]) :is([data-testid=buy-fleet],.eoe-rd-action button,[data-testid=start-training],[data-testid=launch-now],[data-testid=confirm-next]),
+.modal-train:has(.lesson[data-step=launch]) [data-testid=pilot-trigger] {
+  outline:2px solid var(--accent);outline-offset:3px;
+  animation:lesson-ring 1.8s ease-out infinite;
+}
+@keyframes lesson-ring {
+  0% {box-shadow:0 0 0 3px #ff562731}
+  95%,100% {box-shadow:0 0 0 14px #ff562700}
+}
+@keyframes lesson-show {from {transform:translateY(4px);opacity:.1}}
+@media(min-width:1001px) and (min-height:650px) {
+  .game-shell[data-view=campus] > .lesson {
+    position:absolute;top:50%;left:var(--edge);transform:translateY(-50%);width:clamp(230px,20vw,315px);
+    border-radius:14px;box-shadow:0 12px 32px #0c0e1017;
+    padding:clamp(16px,1.65vw,30px);
+    flex-direction:column;align-items:stretch;gap:clamp(15px,2.4vh,26px);
+  }
+  .game-shell[data-lesson][data-view=campus] .timebox {display:none}
+  .game-shell[data-view=campus]>.lesson .lesson-head {flex-direction:row;align-items:center;justify-content:space-between}
+  .game-shell[data-view=campus]>.lesson .lesson-head span {font-size:11px}
+  .game-shell[data-view=campus]>.lesson ol {display:grid;gap:clamp(12px,1.8vh,20px);border-block:1px solid #ffffff25;padding-block:clamp(15px,2.4vh,26px)}
+  .lesson li {display:flex;align-items:center;gap:12px;color:#a7a9a6;line-height:1.3;font-size:14px;font-weight:500}
+  .lesson li b {display:grid;place-items:center;width:23px;height:23px;border-radius:50%;border:1px solid #ffffff40;font:500 12px var(--mono)}
+  .lesson li[aria-current] {color:#fff;font-weight:630}
+  .lesson li[aria-current] b {background:var(--accent);border-color:transparent}
+  .lesson li[data-done=true] b {color:var(--glow);border-color:var(--glow)}
+  .game-shell > .lesson .lesson-copy {font-size:14px;line-height:1.6;color:#f1f1ef}
+  .game-shell > .lesson .lesson-actions button {width:100%;min-height:42px;font-size:14px;justify-content:space-between}
+}
+@media(max-width:740px) {
+  .lesson,.game-shell > .lesson {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 9px;padding:9px 14px 10px;
+    font-size:12px;line-height:1.48;
+  }
+  .lesson-head {flex-direction:row;gap:12px;align-items:center;justify-content:space-between}
+  .lesson-head span {font-size:11px}
+  .lesson-actions {gap:2px}
+  .lesson-copy {grid-area:2 / 1 / 3 / 3}
+  .lesson-actions button {min-height:30px;padding:0 9px;gap:4px;font-size:12px}
+  .lesson-actions .lesson-reset {padding:0 5px}
+  .game-shell[data-lesson][data-view=campus] .timebox {display:none}
+}
+@media(max-width:374px){
+  .lesson,.game-shell > .lesson {padding-inline:10px}
+  .lesson-head {gap:4px}
+  .lesson-actions button,.lesson-head button {font-size:11px}
+  .lesson-actions button svg:not(:only-child) {display:none}
+}
+@media(max-height:520px){
+  .lesson,.game-shell>.lesson {display:flex;gap:10px;padding:6px 12px;font-size:11px}
+  .lesson-head {flex-direction:column;gap:1px}
+}
+.chapter-end {
+  min-height:100dvh;isolation:isolate;position:relative;display:flex;align-items:center;
+  background:#121313;color:white;padding:6vw 8vw;animation:chapter-reveal .8s ease-out;
+}
+.chapter-end img,.chapter-end:before {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:68% 50%;z-index:-2}
+.chapter-end:before {content:'';background:linear-gradient(90deg,#101111f7 0%,#101111d9 36%,transparent 78%);z-index:-1}
+.chapter-end section {max-width:min(570px,49vw)}
+.chapter-end section>span {display:flex;align-items:center;gap:10px;font:500 14px var(--mono);color:#ff946b}
+.chapter-end h1 {font:550 clamp(42px,5vw,90px)/1.1 Georgia,'Songti SC',serif;letter-spacing:-.04em;margin:23px 0}
+.chapter-end p {line-height:1.6;text-wrap:pretty}
+.chapter-end dl {display:flex;gap:16px;justify-content:space-between;border-block:1px solid #ffffff55;margin:32px 0;padding:24px 0}
+.chapter-end dl div {animation:lesson-show .5s .15s ease-out both}
+.chapter-end dl div:nth-child(2) {animation-delay:.32s}
+.chapter-end dl div:nth-child(3) {animation-delay:.49s}
+.chapter-end dt {font-size:13px;color:#d1d1d0;margin-bottom:6px}
+.chapter-end dd {margin:0;font:500 clamp(19px,1.8vw,34px) var(--mono)}
+.chapter-end dl div:first-child dd {color:#ff946b}
+.chapter-end button {display:flex;align-items:center;gap:30px;margin-top:28px;background:#fa7345;color:#101111;padding:16px 23px;font-size:15px;font-weight:650;border-radius:8px}
+.chapter-end button:hover {background:#ff946b}
+@keyframes chapter-reveal {from {filter:brightness(.3)}}
+@media(max-width:860px),(max-aspect-ratio:1/1) {
+  .chapter-end {align-items:flex-end;padding:7vw}
+  .chapter-end section {max-width:100%}
+  .chapter-end img {height:68%;mask-image:linear-gradient(black 50%,transparent)}
+  .chapter-end:before {background:linear-gradient(transparent,#121313e6 57%)}
+  .chapter-end dl {gap:8px;margin:22px 0;padding:18px 0}
+  .chapter-end dd {font-size:clamp(15px,4vw,24px)}
+  .chapter-end dt {font-size:11px}
+  .chapter-end p {font-size:14px}
+}
+@media(max-height:520px) {
+  .chapter-end {padding:20px}
+  .chapter-end section {max-width:520px}
+  .chapter-end h1,.chapter-end dl {margin:12px 0}
+  .chapter-end dl {padding:12px 0}
+  .chapter-end:before {background:#101111c9}
+}
+
+@media(min-width:831px) {
+  .modal:is(.modal-train,.modal-fleet):has(.lesson) .workspace .summary > .bottom {margin-top:10px}
+  .modal-train:has(.lesson) .workspace .stack.loose {gap:14px}
+}

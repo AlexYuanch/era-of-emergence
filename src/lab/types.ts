@@ -1,5 +1,13 @@
+import type { CorpusId } from './data'
 /** 回合从 2017 Q2 = 0 开始。金额均为人民币元。 */
+export type Family = 'GPU' | 'TPU' | 'NPU' | 'Trn'
 export interface GPU {
+  family?: Family
+  /** Standard rental slice for special-purpose accelerators, expressed in chips. */
+  slice?: number
+  cloudOnly?: boolean
+  milestone?: string
+  fp8?: number
   id: string
   name: string
   turn: number
@@ -54,6 +62,7 @@ export interface Plan {
   tokens: number
   context: number
   data: DataMix
+  source?: CorpusId
   parallel: Parallel
 }
 

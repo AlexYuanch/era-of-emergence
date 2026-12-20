@@ -1,9 +1,14 @@
+import { responsibilityPrompt, safeguards } from './responsibility'
 import { tr } from '../i18n'
 import type { Game, Decision } from './types'
 import { liveModel } from './world'
 import { pct, yuan } from './format'
 
 export function promptFor(s: Game): Decision | undefined {
+  if (s.turn >= s.expansionAt) {
+    const historical = responsibilityPrompt(s)
+    if (historical) return historical
+  }
   const m = liveModel(s)
   const turn = s.turn
   const budget = Math.round(15000 + 0.08 * s.income)
@@ -12,8 +17,8 @@ export function promptFor(s: Game): Decision | undefined {
       id: 'grad',
       title: tr('实验室的电话', 'A call from the lab'),
       body: tr(
-        '毕业刚满三个月，导师邀请你们共同整理一份领域语料。数据授权已经谈妥，但标注和验收占用团队时间。',
-        'Three months after graduation, your adviser calls. The lab has licensed a specialized dataset. Can your team help label it and check the results?',
+        '导师发来一批已获授权的语料。你们出人，还是出钱？',
+        'Your adviser has licensed a dataset. Contribute staff time or buy the labels?',
       ),
       choices: [
         { name: tr('联合标注', 'Label the data together'), effort: 1, points: 16 },
@@ -40,8 +45,8 @@ export function promptFor(s: Game): Decision | undefined {
       id: 'source',
       title: tr('语料来源质疑', 'A question of data rights'),
       body: tr(
-        '一批早期文本的授权链没有写进数据卡。合作方要求你们解释训练数据从哪里来。',
-        'Your dataset card lacks licensing details for an early batch of text. A partner asks where the training data came from.',
+        '合作方抽查一批早期文本的来源与授权记录。',
+        'A partner wants to check the licenses for an early batch of text.',
       ),
       // 存档按序号重放。保留前三项，避免玩家在事件出现后用完资源而无法结算。
       choices: [
@@ -237,12 +242,14 @@ export function promptFor(s: Game): Decision | undefined {
 
 export function rewards(c: Decision['choices'][number]) {
   const parts = []
+  if (c.safeguard) parts.push('＋' + safeguards()[c.safeguard].title)
+  if (c.audit) parts.push(tr('存量审计', 'Backlist audit'))
+  if (c.dispute === 'pending') parts.push(tr('下季听证', 'Hearing next quarter'))
   if (c.effort) parts.push(tr('行动点 −', 'AP −') + c.effort)
   if (c.cost) parts.push('−' + yuan(c.cost))
   if (c.cash) parts.push('+' + yuan(c.cash))
   if (c.trust) parts.push(tr('信任 ', 'Trust ') + (c.trust > 0 ? '+' : '') + c.trust)
   if (c.points) parts.push(tr('科研点 ', 'RP ') + (c.points > 0 ? '+' : '') + c.points)
-  if (c.demand)
-    parts.push(tr('本季新增需求 ', 'New demand this quarter ') + (c.demand > 0 ? '+' : '') + pct(c.demand))
+  if (c.demand) parts.push(tr('需求 ', 'Demand ') + (c.demand > 0 ? '+' : '') + pct(c.demand))
   return parts.join(' · ') || tr('不消耗资源', 'No cost')
 }

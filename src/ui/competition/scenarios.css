@@ -1,0 +1,202 @@
+.eo-episodes {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.78fr) minmax(0, 1.22fr);
+  gap: clamp(24px, 6vw, 84px);
+  align-items: start;
+}
+.eo-episodes > div {
+  min-width: 0;
+}
+.eo-episodes .eo-bar h2 small {
+  font: 14px var(--mono);
+  color: var(--eo-muted);
+}
+.eo-chapter-list,
+.eo-choices {
+  display: grid;
+  gap: 4px;
+  margin-top: 23px;
+}
+.eo-chapter-list > button,
+.eo-choices > button {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  text-align: left;
+  padding: 20px 16px;
+  border-bottom: 1px solid var(--eo-line);
+  font-size: 16px;
+  font-weight: 600;
+}
+.eo-chapter-list > button:hover,
+.eo-choices > button:hover {
+  background: white;
+}
+.eo-chapter-list > button b {
+  font: 17px var(--mono);
+  color: var(--eo-muted);
+}
+.eo-chapter-list .eo-stars,
+.eo-choices button svg:last-child {
+  margin-left: auto;
+}
+.eo-chapter-list button[aria-pressed='true'],
+.eo-choices button[aria-pressed='true'] {
+  background: #232623;
+  border-radius: 9px;
+  color: white;
+  box-shadow: 0 8px 20px #282c2314;
+}
+.eo-chapter-list button[aria-pressed='true'] b,
+.eo-choices button[aria-pressed='true'] svg:first-child {
+  color: #ff774d;
+}
+.eo-scenario,
+.eo-opponents {
+  display: grid;
+  gap: 16px;
+  padding: clamp(18px, 3vw, 40px);
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 12px 48px #1b1e1609;
+  animation: eo-enter 0.32s both;
+}
+.eo-opponents {
+  gap: 24px;
+}
+.eo-scenario > div,
+.eo-opponents > div {
+  min-width: 0;
+}
+.eo-intro {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.eo-intro img {
+  width: 36%;
+  margin-top: -20px;
+  animation: eo-rise 0.5s both;
+}
+.eo-intro p {
+  font-size: 13px;
+}
+.eo-intro button {
+  margin-top: 20px;
+}
+.eo-equip {
+  display: flex;
+  align-items: center;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+  padding: 14px;
+  background: var(--eo-bg);
+  border-radius: 6px;
+  font: 13px var(--mono);
+}
+.eo-equip b {
+  color: var(--eo-red);
+  font-size: 16px;
+}
+.eo-equip span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.eo-choices {
+  margin-top: 0;
+}
+.eo-choices button svg {
+  width: 20px;
+}
+.eo-opponents .eo-stack {
+  padding-top: 20px;
+  border-top: 1px solid var(--eo-line);
+  gap: 12px;
+}
+.eo-opponents .eo-stack h3:not(.workspace *) {
+  font-size: 16px;
+}
+.eo-opponents select {
+  flex: 1;
+}
+@media (max-width: 960px) {
+  .eo-chapter-list > button {
+    gap: 10px;
+    font-size: 14px;
+    padding: 17px 10px;
+  }
+  .eo-chapter-list .eo-stars svg {
+    width: 13px;
+  }
+}
+@media (max-width: 800px) {
+  .eo-episodes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .eo-chapter-list,
+  .eo-choices {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    gap: 6px;
+  }
+  .eo-chapter-list > button,
+  .eo-choices > button {
+    display: grid;
+    flex: 1 0 30%;
+    grid-template-columns: 1fr;
+    gap: 3px;
+    text-align: center;
+    font-size: 12px;
+    padding: 8px 5px;
+    justify-items: center;
+  }
+  .eo-chapter-list > button b {
+    font-size: 13px;
+  }
+  .eo-chapter-list > button > svg,
+  .eo-choices > button svg:last-child,
+  .eo-chapter-list .eo-stars {
+    display: none;
+  }
+  .eo-choices > button {
+    flex-basis: 22%;
+  }
+  .eo-intro img {
+    width: 30%;
+    margin-top: 0;
+  }
+  .eo-intro {
+    align-items: flex-start;
+  }
+  .eo-episodes .eo-note {
+    font-size: 12px;
+  }
+  .eo-opponents,
+  .eo-scenario {
+    gap: 12px;
+  }
+  .eo-opponents .eo-stack {
+    padding-top: 14px;
+  }
+}
+.eo-strategies {
+  margin-top: 15px;
+  width: fit-content;
+  gap: 4px;
+}
+.eo-intro .eo-strategies button {
+  margin: 0;
+  font-size: 12px;
+}
+@media (max-width: 560px) {
+  .eo-opponents .eo-intro img {
+    width: 24%;
+  }
+  .eo-intro .eo-strategies button {
+    font-size: 11px;
+    padding: 6px 8px;
+  }
+}

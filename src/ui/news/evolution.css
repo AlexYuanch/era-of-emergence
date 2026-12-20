@@ -1,0 +1,338 @@
+.atlas-evolution {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.evolution-select {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+.evolution-select svg {
+  position: absolute;
+  pointer-events: none;
+  color: var(--muted);
+}
+.evolution-select svg:first-child {
+  left: 14px;
+  color: var(--accent);
+}
+.evolution-select svg:last-child {
+  right: 12px;
+}
+.evolution-select select {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0 38px 0 40px;
+  height: 44px;
+  appearance: none;
+  background: white;
+  color: var(--ink);
+  cursor: pointer;
+  font-weight: 550;
+  min-width: 0;
+  width: 100%;
+  text-overflow: ellipsis;
+}
+.evo-compare {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.evo-compare small {
+  color: var(--muted);
+}
+.evo-compare .option-strip {
+  flex: 1;
+  max-width: 300px;
+}
+.evo-compare .option-strip button {
+  font-size: 12px;
+}
+.evo-years {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  background: var(--soft);
+  padding: 6px;
+  border-radius: 8px;
+}
+.evo-years button {
+  height: 58px;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.evo-years small {
+  font: 11px var(--mono);
+}
+.evo-years i {
+  display: block;
+  border-radius: 3px 3px 1px 1px;
+  width: 58%;
+  background: #515551;
+  transform-origin: bottom;
+  animation: evolve-scale 0.36s both;
+  transition: height 0.28s;
+}
+.evo-years button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.evo-years button:is(:hover, [aria-pressed='true']):enabled {
+  color: #bd3b13;
+}
+.evo-years button:is(:hover, [aria-pressed='true']):enabled i {
+  background: var(--accent);
+}
+.evolution-list {
+  position: relative;
+  display: grid;
+  gap: 1px;
+  overflow-y: auto;
+  max-height: 342px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding-right: 3px;
+}
+.evolution-list button {
+  min-height: 48px;
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  grid-template-columns: 46px 13px minmax(0, 1fr) 16px;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.4;
+  padding: 0 12px;
+  border-radius: 7px;
+  position: relative;
+}
+.evolution-list button small {
+  color: #646862;
+  font: 12px var(--mono);
+  white-space: nowrap;
+}
+.evolution-list button > span {
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+.evolution-list button > i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+.evolution-list button > i::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  width: 1.5px;
+  background: #d5d8d3;
+}
+.evolution-list button:first-child > i::before {
+  top: 50%;
+}
+.evolution-list button:last-child > i::before {
+  bottom: 50%;
+}
+.evolution-list button > i::after {
+  content: '';
+  position: relative;
+  border-radius: 50%;
+  background: white;
+  width: 10px;
+  height: 10px;
+  border: 2px solid #8b9188;
+  box-sizing: border-box;
+}
+.evolution-list button:hover {
+  background: #f4f5f2;
+}
+.evolution-list button[aria-pressed='true'] {
+  background: var(--tint);
+  color: #a4330c;
+  font-weight: 550;
+}
+.evolution-list button[aria-pressed='true'] > i::after {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: 0 0 0 4px #ffccb9;
+  animation: evolve-pin 0.37s ease-out;
+}
+.evolution-list button[data-future='true'] > i::before {
+  background: repeating-linear-gradient(#999 0 3px, transparent 3px 6px);
+}
+.evolution-list button svg {
+  color: #747975;
+}
+.evolution-list button svg[data-applied] {
+  color: #c43d10;
+}
+.evo-spec {
+  display: grid;
+  gap: 5px;
+}
+.evo-spec > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.evo-spec strong {
+  font: 12px var(--mono);
+}
+.evo-level {
+  background: #eeefea;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.evo-level i {
+  background: #515751;
+  height: 5px;
+  min-width: 1px;
+  transition: width 0.35s ease-out;
+  transform-origin: left;
+  animation: evolve-width 0.42s ease-out;
+}
+[aria-pressed='true'] .evo-level {
+  background: #f8dbcf;
+}
+[aria-pressed='true'] .evo-level i {
+  background: var(--accent);
+}
+.evolution-key,
+.atlas-career {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+.evolution-key svg {
+  width: 13px;
+  height: 13px;
+}
+.evolution-key span,
+.atlas-career b,
+.atlas-stepper,
+.atlas-stepper button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.evolution-key span:first-child,
+.atlas-career b {
+  color: #b6350f;
+}
+.atlas-career {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  justify-content: flex-start;
+}
+.atlas-career small {
+  font: 11px var(--mono);
+}
+.atlas-stepper {
+  flex: none;
+  gap: 8px;
+}
+.atlas-stepper small {
+  font: 12px var(--mono);
+  color: #595d57;
+  white-space: nowrap;
+}
+.atlas-stepper button {
+  cursor: pointer;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  justify-content: center;
+  background: white;
+  border: 1px solid var(--line);
+}
+.atlas-stepper button svg {
+  width: 16px;
+  height: 16px;
+}
+.atlas-stepper button:enabled:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.atlas-stepper button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+.history-atlas .summary > h3 {
+  flex-wrap: wrap;
+}
+@keyframes evolve-scale {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes evolve-width {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes evolve-pin {
+  from {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.17);
+  }
+}
+/* Keep the first and last chip rows intact when a chart opens at its newest entry. */
+@media (min-width: 831px) and (max-height: 840px) {
+  .evolution-list {
+    max-height: 293px;
+  }
+}
+@media (min-width: 831px) and (max-height: 730px) {
+  .evolution-list {
+    max-height: 244px;
+  }
+}
+@media (max-width: 830px) {
+  .evolution-list {
+    max-height: clamp(170px, 33vh, 340px);
+    overscroll-behavior: auto;
+  }
+  .evolution-list button {
+    padding: 0 7px;
+    gap: 7px;
+    grid-template-columns: 36px 11px minmax(0, 1fr) 16px;
+  }
+  .evolution-list button small {
+    font-size: 11px;
+  }
+  .atlas-stepper button {
+    width: 40px;
+    height: 40px;
+  }
+  .evo-compare .option-strip {
+    max-width: none;
+  }
+  .evolution-key {
+    font-size: 11px;
+    gap: 5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .evo-years i,
+  .evo-level i,
+  .evolution-list button[aria-pressed='true'] > i::after {
+    animation: none;
+    transition: none;
+  }
+}

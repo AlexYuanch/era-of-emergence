@@ -1,3 +1,4 @@
+import { relatedTech } from '../../history/references'
 import { researchInfo } from '../../game/ages'
 import { auditCost } from '../../game/business'
 import { pct, yuan } from '../../game/format'
@@ -11,19 +12,6 @@ import { Link } from '../Elements'
 type Props = PanelProps & { item: Milestone }
 
 // 同类方法可直接进入我方研发，不改变非价格事件的结算。
-const related: Record<string, string> = {
-  gpt: 'causal',
-  bert: 'masked',
-  rag: 'retrieve',
-  flan: 'sft',
-  instructgpt: 'rlhf',
-  'glm-130b': 'multilingual',
-  chatgpt: 'rlhf',
-  chatglm: 'quant',
-  o1: 'reasoning',
-  'deepseek-r1': 'grpo',
-  'llama-4': 'moe',
-}
 function ResearchAction({ game: s, dispatch, id }: Pick<PanelProps, 'game' | 'dispatch'> & { id: string }) {
   const tech = TECHS.find(t => t.id === id)
   if (!tech || s.ap < 1 || s.status !== 'playing') return null
@@ -125,7 +113,8 @@ function Efficiency({ game: s, item, open, dispatch }: Props) {
 
 export function Response(props: Props) {
   const { game: s, item, open, dispatch } = props
-  const shortcut = related[item.id] && <ResearchAction {...props} id={related[item.id]} />
+  const id = relatedTech(item.id)
+  const shortcut = id && <ResearchAction {...props} id={id} />
   switch (item.impact) {
     case 'efficiency':
       return <Efficiency {...props} />

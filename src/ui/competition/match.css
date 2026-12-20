@@ -1,0 +1,159 @@
+.eo-match {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.eo-matchline,
+.eo-wallet,
+.eo-tools,
+.eo-laps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+.eo-matchline {
+  justify-content: space-between;
+}
+.eo-matchline .eo-stack {
+  gap: 3px;
+}
+.eo-matchline h3 small {
+  font: 13px var(--mono);
+  color: var(--eo-muted);
+}
+.eo-wallet {
+  font: 15px var(--mono);
+}
+.eo-wallet b:last-child {
+  color: var(--eo-red);
+}
+.eo-laps {
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+.eo-laps i {
+  flex: 1;
+  background: #dddfd9;
+  height: 4px;
+  border-radius: 3px;
+}
+.eo-laps i.on {
+  background: var(--accent);
+  animation: eo-rank-in 0.35s both;
+}
+.eo-tools {
+  gap: 4px 7px;
+  border-bottom: 1px solid var(--eo-line);
+  padding-bottom: 14px;
+}
+.eo-tools button {
+  padding: 8px 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 540;
+}
+.eo-tools button:hover {
+  background: #e6e8e2;
+}
+.eo-tools button[aria-pressed='true'] {
+  background: #1b1d1a;
+  color: white;
+}
+.eo-panel > .eo-bar {
+  margin: 0 0 14px;
+}
+.eo-inner {
+  background: white;
+  max-width: 100%;
+  border-radius: 12px;
+  margin: auto;
+  overflow: clip;
+}
+.eo-inner.modal-research,
+.eo-inner.modal-news,
+.eo-inner.modal-train,
+.eo-inner.modal-trials {
+  width: 100%;
+}
+.eo-last {
+  max-width: 620px;
+  margin: 40px auto;
+}
+.eo-plan {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(20px, 5vw, 64px);
+  background: #fff;
+  padding: clamp(18px, 2vw, 32px);
+  border-radius: 14px;
+  box-shadow: 0 7px 32px #1c211a07;
+}
+.eo-plan .eo-duo-stats {
+  border-top: none;
+  padding-top: 0;
+}
+.eo-quick .eo-btn {
+  background: #f0f1ed;
+  font-size: 13px;
+  padding: 9px 12px;
+}
+.eo-quick small {
+  font-size: 11px;
+}
+.eo-quick .eo-btn small {
+  opacity: 0.75;
+}
+@media (max-width: 790px) {
+  .eo-plan {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .eo-tools {
+    gap: 3px;
+  }
+  .eo-tools button {
+    padding: 8px;
+    font-size: 12px;
+  }
+  .eo-matchline {
+    gap: 8px;
+  }
+  .eo-matchline > .eo-row {
+    width: 100%;
+  }
+  .eo-matchline > .eo-row .eo-btn {
+    margin-left: auto;
+  }
+  .eo-wallet {
+    font-size: 13px;
+    gap: 10px;
+  }
+  .eo-matchline .eo-kicker {
+    letter-spacing: 0;
+  }
+  .eo-inner {
+    width: calc(100% + 18px);
+    max-width: unset;
+    max-inline-size: calc(100% + 18px);
+    margin: 0 -9px;
+    --pad: 14px;
+  }
+}
+.eo-export-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px 24px;
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  animation: eo-rise 0.24s both;
+}
+.eo-export-choices > div {
+  display: grid;
+  flex: 1 1 230px;
+  justify-items: start;
+  gap: 8px;
+}
+.eo-export-choices small {
+  color: var(--eo-muted);
+}

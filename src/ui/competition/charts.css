@@ -1,0 +1,268 @@
+.eo-race-grid {
+  display: grid;
+  grid-template-columns: 1.24fr 1fr;
+  gap: clamp(18px, 4vw, 60px);
+  align-items: start;
+}
+.eo-race-grid > div {
+  min-width: 0;
+}
+.eo-plot svg,
+.eo-radar svg {
+  width: 100%;
+  display: block;
+  cursor: crosshair;
+  max-height: 250px;
+}
+.eo-plot svg {
+  max-height: none;
+}
+.eo-radar text {
+  cursor: pointer;
+}
+.eo-plot small,
+.eo-plot b,
+.eo-radar b,
+.eo-duo-stats b,
+.eo-rank span {
+  font-family: var(--mono);
+}
+.eo-plot small,
+.eo-duo-stats small {
+  color: var(--eo-muted);
+}
+.eo-legend {
+  display: flex;
+  gap: 8px 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.eo-legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.eo-legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.eo-bars {
+  --bar: clamp(34px, 4.65vh, 47px);
+  position: relative;
+  margin: 12px 0;
+}
+.eo-rank {
+  width: 100%;
+  height: var(--bar);
+  display: grid;
+  position: absolute;
+  top: 0;
+  left: 0;
+  grid-template-columns: 25px minmax(95px, 0.64fr) 1fr minmax(86px, auto) 39px;
+  gap: 9px;
+  align-items: center;
+  padding: 0 7px;
+  text-align: left;
+  border-radius: 6px;
+  font-size: 13px;
+  animation: eo-rank-in 0.5s both;
+}
+.eo-bars button.eo-rank:not(:disabled) {
+  transition:
+    transform 0.62s cubic-bezier(0.2, 0.76, 0.25, 1),
+    background 0.2s;
+}
+
+.eo-rank b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.eo-rank span:nth-child(4) {
+  text-align: right;
+  white-space: nowrap;
+}
+.eo-rank small {
+  font: 10px sans-serif;
+  margin-right: 6px;
+  color: var(--eo-muted);
+}
+.eo-rank span:first-child {
+  color: var(--eo-muted);
+  font-size: 11px;
+  text-align: center;
+}
+.eo-track {
+  height: 12px;
+  background: #e9ebe6;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.eo-track i {
+  display: block;
+  background: #525652;
+  height: 100%;
+  transition: width 0.6s cubic-bezier(0.25, 0.7, 0.2, 1);
+  border-radius: 2px;
+}
+.eo-rank[data-focus='true'],
+.eo-rank:hover {
+  background: #e9ebe6;
+}
+.eo-rank[data-focus='true'] i {
+  background: #151715;
+}
+.eo-rank[data-me='true'] {
+  color: var(--eo-red);
+  background: #ffebe2;
+  cursor: default;
+}
+.eo-rank[data-me='true'] i {
+  background: var(--accent);
+}
+.eo-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  justify-content: center;
+  color: var(--eo-muted);
+  font: 12px var(--mono);
+}
+.eo-change[data-up='true'],
+.eo-overtake {
+  color: var(--eo-red);
+}
+.eo-overtake {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  animation: eo-flash 0.9s ease-out both;
+}
+.eo-rival {
+  background: white;
+  border-radius: 16px;
+  padding: clamp(18px, 2.1vw, 30px);
+  display: grid;
+  gap: 18px;
+  box-shadow: 0 10px 35px #262a2409;
+}
+.eo-duo-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding-block: 16px;
+  border-block: 1px solid var(--eo-line);
+  gap: 10px;
+}
+.eo-duo-stats > div {
+  display: grid;
+  gap: 4px;
+}
+.eo-duo-stats b {
+  font-size: clamp(14px, 1.5vw, 19px);
+}
+.eo-note {
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--eo-muted);
+  overflow-wrap: anywhere;
+}
+details.eo-note summary {
+  cursor: pointer;
+  margin-top: 7px;
+  color: #292b26;
+  font-weight: 580;
+}
+@keyframes eo-rank-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes eo-flash {
+  0% {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  35% {
+    transform: translateY(-3px);
+    text-shadow: 0 0 12px #ff6a3d90;
+  }
+  100% {
+    transform: none;
+  }
+}
+@media (max-width: 900px) {
+  .eo-race-grid {
+    grid-template-columns: 1fr;
+  }
+  .eo-rival {
+    box-shadow: none;
+  }
+}
+@media (max-width: 550px) {
+  .eo-rank {
+    grid-template-columns: 17px 81px 1fr minmax(68px, auto) 25px;
+    font-size: 11px;
+    gap: 4px;
+    padding: 0 2px;
+  }
+  .eo-rank small {
+    display: block;
+    line-height: 1;
+    margin: 0;
+  }
+  .eo-rank .eo-change {
+    font-size: 10px;
+  }
+  .eo-rank .eo-change svg {
+    width: 12px;
+  }
+  .eo-rival {
+    padding: 15px;
+  }
+  .eo-rival .eo-toggle button {
+    padding-inline: 8px;
+  }
+}
+.eo-single {
+  display: grid;
+  gap: 16px;
+  font-size: 13px;
+}
+.eo-single .eo-track {
+  margin-top: 7px;
+}
+.eo-bars div.eo-rank {
+  transition: transform 0.62s cubic-bezier(0.2, 0.76, 0.25, 1);
+}
+.eo-track {
+  position: relative;
+}
+.eo-track > span {
+  position: absolute;
+  width: 1px;
+  top: 0;
+  bottom: 0;
+  background: #141612;
+}
+.eo-track i {
+  transition-property: width, margin-left;
+}
+.eo-rival-events > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 9px;
+  margin-top: 9px;
+}
+.eo-link {
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: #aaa;
+}
+.eo-link:hover {
+  color: var(--eo-red);
+}

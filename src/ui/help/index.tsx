@@ -1,12 +1,32 @@
+import { canSprint } from '../../game/opening'
 import { useState } from 'react'
-import { ArrowRight, ChevronRight } from 'lucide-react'
+import {
+  ArrowRight,
+  ChevronRight,
+  Clapperboard,
+  Flag,
+  Cable,
+  Cpu,
+  ShieldCheck,
+  FlaskConical,
+  ChartNoAxesCombined,
+  BookOpen,
+  Goal,
+  Banknote,
+} from 'lucide-react'
 import type { PanelProps } from '../contracts'
 import { benchmark } from '../../game/world'
 import { FINAL_TURN, yuan } from '../../game/format'
 import { isEn, tr } from '../../i18n'
 import { Hint, Link, Tabs } from '../Elements'
 
-export default function Help({ game: s, open, close }: PanelProps) {
+export default function Help({
+  game: s,
+  open,
+  close,
+  startLesson,
+  replayIntro,
+}: PanelProps & { startLesson?: () => void; replayIntro?: () => void }) {
   const [tab, setTab] = useState(0)
   const target = yuan(benchmark(FINAL_TURN, s.expert))
   const shortcuts = isEn()
@@ -32,6 +52,80 @@ export default function Help({ game: s, open, close }: PanelProps) {
         '胜利路线',
         '经营报表',
       ]
+  const topics = [
+    [
+      Cpu,
+      'fleet',
+      tr('芯片选型', 'Chips'),
+      tr(
+        '显存不足先分片。TPU 和 Trainium 按组云租。',
+        'Shard if memory runs low. Rent TPU and Trainium in slices.',
+      ),
+    ],
+    [
+      Cable,
+      'center',
+      tr('机房与布线', 'Data center'),
+      tr(
+        '存储跟不上时扩容。转动线路，接通全网获得当季加速。',
+        'Expand slow storage. Connect the grid for a one-turn boost.',
+      ),
+    ],
+    [
+      FlaskConical,
+      'train',
+      tr('训练与蒸馏', 'Training'),
+      tr(
+        '预训练量约为 6 × 激活参数 × 词元。蒸馏自有模型可减小规模。',
+        'Pretraining costs ≈ 6 × active parameters × tokens. Distill your own model for a smaller one.',
+      ),
+    ],
+    [
+      ShieldCheck,
+      'evaluation',
+      tr('盲评与审计', 'Evaluation'),
+      tr(
+        '盲评赚科研点。保留数据授权和审计记录，降低举证负担。',
+        'Test releases for RP. Keep licenses and audit records to reduce review work.',
+      ),
+    ],
+    [
+      BookOpen,
+      'news',
+      tr('行业突破', 'Breakthroughs'),
+      tr(
+        '图谱查原文，技术演进对照本局记录。研发默认按史实开放。',
+        'Compare sources with your run in Evolution. Research follows history by default.',
+      ),
+    ],
+    [
+      ChartNoAxesCombined,
+      'trials',
+      tr('技术试点', 'Trials'),
+      tr(
+        '比较训练、推理和收入。仅能启用一项，条件失效时暂停。',
+        'Compare speed and revenue. One trial at a time, paused if requirements lapse.',
+      ),
+    ],
+    [
+      Goal,
+      'missions',
+      tr('行业委托', 'Contracts'),
+      tr(
+        '第 2 季起可接单。及时验收有奖励，逾期损失 3 点信任。',
+        'Pick a contract from turn 2. Meet its deadline for rewards or lose 3 Trust.',
+      ),
+    ],
+    [
+      Banknote,
+      'capital',
+      tr('资金周转', 'Cash flow'),
+      tr(
+        '季末前补足现金。融资会稀释股份，持仓需主动变现。',
+        'Keep cash positive. Funding dilutes your stake. Sell holdings to access the cash.',
+      ),
+    ],
+  ] as const
   return (
     <div className="workspace">
       <Tabs
@@ -61,8 +155,27 @@ export default function Help({ game: s, open, close }: PanelProps) {
               )}
             </p>
           </div>
+          {replayIntro && (
+            <div className="btn-row">
+              {startLesson && (
+                <button className="btn primary" data-testid="start-lesson" onClick={startLesson}>
+                  <Flag size={16} />
+                  {tr('新手章节', 'Play tutorial')}
+                </button>
+              )}
+              <button className="btn secondary" data-testid="replay-intro" onClick={replayIntro}>
+                <Clapperboard size={16} />
+                {tr('重温序章', 'Replay prologue')}
+              </button>
+            </div>
+          )}
           <div className="stack tight">
-            <h3>{tr('第一季可以这样走', 'Your first quarter')}</h3>
+            {canSprint(s) && (
+              <button className="btn primary" onClick={() => open('launch')}>
+                {tr('选一条路线，首季试发', 'Choose a launch plan')} <ArrowRight size={16} />
+              </button>
+            )}
+            <h3>{tr('手动开局', 'Manual start')}</h3>
             <button className="decision-option" onClick={() => open('fleet')}>
               <div>
                 <strong>{tr('01　配置算力', '01　Set up your cluster')}</strong>
@@ -77,23 +190,32 @@ export default function Help({ game: s, open, close }: PanelProps) {
             </button>
             <button className="decision-option" onClick={() => open('research')}>
               <div>
-                <strong>{tr('02　研究自回归预训练', '02　Research autoregressive pretraining')}</strong>
+                <strong>
+                  {s.historical
+                    ? tr('02　研究子词词表', '02　Research subword vocabulary')
+                    : tr('02　研究自回归预训练', '02　Research autoregressive pretraining')}
+                </strong>
                 <p>
-                  {tr(
-                    '花掉最初的 15 科研点，让下一个 Dense 模型获得能力加成。训练启动后，架构不再变化。',
-                    'Spend your first 15 research points (RP) to improve your next Dense model. Its architecture is fixed once training starts.',
-                  )}
+                  {s.historical
+                    ? tr(
+                        '投入 8 个科研点学习 BPE 分词，降低训练数据成本。先研究再训练，技术在立项时锁定。',
+                        'Spend 8 RP on BPE tokenization to cut data costs. Research before training, since the run locks in your technology at kickoff.',
+                      )
+                    : tr(
+                        '花掉最初的 15 科研点，让下一个 Dense 模型获得能力加成。训练启动后，架构不再变化。',
+                        'Spend your first 15 research points (RP) to improve your next Dense model. Its architecture is fixed once training starts.',
+                      )}
                 </p>
               </div>
               <ChevronRight size={17} />
             </button>
             <button className="decision-option" onClick={() => open('train')}>
               <div>
-                <strong>{tr('03　训练并结束回合', '03　Train a model and end your turn')}</strong>
+                <strong>{tr('03　训练与试发', '03　Train and launch a pilot')}</strong>
                 <p>
                   {tr(
-                    '使用 80M 验证配方，检查显存与工期。下一季选择发布方式，留意客户反馈和竞品。',
-                    'Check VRAM and training time for the 80M pilot. Next quarter, pick a launch channel and watch for feedback and rival releases.',
+                    '用 80M 验证配方开始训练。选择「本季试发」，比较渠道和预计用户，发布后再结束回合。',
+                    'Start the 80M pilot. Select Launch this quarter, compare reach across channels, then launch and end your turn.',
                   )}
                 </p>
               </div>
@@ -115,87 +237,71 @@ export default function Help({ game: s, open, close }: PanelProps) {
         </div>
       ) : tab === 1 ? (
         <div className="pad stack">
-          <h3>{tr('如何读训练面板', 'Reading the Training panel')}</h3>
-          <p>
-            {tr(
-              '每张卡都有自己的显存、峰值算力和带宽。主机内存处理语料预取和训练状态。数据并行会复制模型，单卡装不下时应换用模型分片或 ZeRO。训练量近似 6ND，N 为激活参数，D 为训练词元，1 B = 10 亿。',
-              'Check VRAM, peak compute and bandwidth per GPU. Host RAM holds prefetched data and training state. Data parallelism copies the model to each GPU. If it won’t fit, try model sharding or ZeRO. Training takes roughly 6ND FLOPs, where N is the active parameter count and D is the number of training tokens. 1B means one billion.',
-            )}
-          </p>
-          <p>
-            {tr(
-              'Encoder 适合检索和分类，Dense 适合通用生成，MoE 可以扩大总参数，但所有专家的权重都要存储。长上下文会增加训练时的注意力开销，也会挤压在线推理的 KV 缓存。',
-              'Use Encoder for retrieval and classification, or Dense for general text generation. MoE lets you scale up, but you still need memory for every expert’s weights. Longer contexts increase attention costs during training and use more KV cache during inference.',
-            )}
-          </p>
-          <h3>{tr('技术何时生效', 'When upgrades take effect')}</h3>
-          <p>
-            {tr(
-              '科技树有四条分支。触发启发后，研究消耗减少 40%。架构在预训练开始时定型，想用 GQA 或 MLA 要先研究。后训练可为已有模型追加对齐或推理方法，保留原架构。INT8 权重量化和分页式 KV 管理也能直接用于已有模型。',
-              'The Tech tree has four branches. A research boost cuts the RP cost by 40%. Unlock GQA or MLA before pretraining starts. Post-training can add alignment or reasoning methods while keeping the original architecture. INT8 weight quantization and paged KV caching work without retraining.',
-            )}
-          </p>
-          <p>
-            {tr(
-              '训练与在线推理共用一个集群。训练剩余的时间用于服务，需求超过吞吐就会流失用户。每季度结束时，只计算已上线版本的收入，刚完成的模型要在下一季度手动发布。',
-              'Training and inference share a cluster. Training gets priority, so you’ll lose users if the remaining capacity can’t meet demand. Only the live model earns revenue at quarter end. Launch new models in Products the following quarter.',
-            )}
-          </p>
-          <hr />
-          <h3>{tr('资金从哪里来', 'Cash flow and valuation')}</h3>
-          <p>
-            {tr(
-              '采购、语料与工程在操作时付款。工资、电费、云租、交付和利息在季末统一结算。股权融资会稀释持股，上市需要持续的收入和毛利。银行授信和证券市值不会自动补足现金缺口。',
-              'Pay for hardware, data and projects up front. Payroll, power, cloud rentals, delivery costs and interest come due at quarter end. Raising equity dilutes your stake. An IPO requires steady revenue and healthy gross margins. Credit lines and stock holdings won’t cover a cash shortfall automatically.',
-            )}
-          </p>
-          <p>
-            {tr(
-              '估值以最近一季营收年化，结合能力、信任、增速和毛利计算收入倍数，再计入净资产及技术与用户溢价。证券市场按种子生成三只股票的模拟行情，只允许用部分净流动资金交易。',
-              'Valuation starts with last quarter’s annualized revenue. Capability, Trust, growth and gross margin help set the revenue multiple. Net assets, technology and users add value. Your game seed determines prices for three simulated stocks. You can invest only part of your net liquid assets.',
-            )}
-          </p>
+          <div className="guide-topics">
+            {topics.map(([Symbol, panel, name, desc]) => (
+              <button className="decision-option" key={panel} onClick={() => open(panel)}>
+                <strong>
+                  <Symbol size={17} />
+                  {name}
+                  <ChevronRight size={15} />
+                </strong>
+                <p>{desc}</p>
+              </button>
+            ))}
+          </div>
           <Hint>
             {tr(
-              '模型分数、销量、融资与各种冲击均为游戏数值。公开日期与技术来源可在行业年表核对。游戏没有真实交易功能。',
-              'Model scores, sales, financing and market shocks are simulated. Check the Timeline for release dates and technical sources. All trades are fictional.',
+              '价格、能力和诉讼结果均为游戏模拟。年表可查史实出处。',
+              'Prices, scores and case outcomes are simulated. Historical sources are in the timeline.',
             )}
           </Hint>
         </div>
       ) : (
         <div className="pad stack">
-          <h3>{tr('时间与行动点', 'Turns and action points')}</h3>
+          <h3>{tr('每季 3 个行动点', '3 actions per quarter')}</h3>
           <p>
             {tr(
-              '每回合为一个季度，通常有 3 个行动点。调整硬件或团队、研究、启动预训练或后训练、发布、股权融资、建设工程、推广或审计各需 1 点。股票买卖、借还款、调整重心和训练配额不消耗行动点。季度切换后点数重置。',
-              'Each turn lasts one quarter. Your action points (AP) reset each turn, usually to 3. Spend 1 AP to change hardware or staffing, research a technology, start pretraining or post-training, launch a model, raise equity, start a project, run a campaign or order an audit. Trading, borrowing, repaying loans and adjusting team focus or training allocation cost no AP.',
+              '硬件、扩建、研究、训练、发布和启用试点各用 1 点。布线、调配额、盲评和接单免费。',
+              'Hardware, upgrades, research, training, deployment and starting a trial cost 1 AP each. Routing, quotas, tests and contracts use no AP.',
             )}
           </p>
           <p>
             {tr(
-              '每个时代有 4 项目标。全部完成可在下一时代每季获得额外 1 个行动点。进入新时代时可选择一项持续到时代结束的方针。胜利工程开工后选址锁定，首阶段完工后获得地块加成。',
-              'Complete all 4 goals in an age to earn 1 extra AP each quarter of the next age. Choose a policy for each new age. Starting a victory project locks in its site. The site bonus starts when you finish the first stage.',
+              '完成本时代 4 项目标，下个时代每季多 1 点。新时代可选方针。',
+              'Complete all 4 goals to gain 1 AP per quarter in the next age. Choose a policy at each transition.',
             )}
           </p>
           <hr />
-          <h3>{tr('操作与存档', 'Controls and saves')}</h3>
+          <h3>{tr('园区快捷键', 'Campus shortcuts')}</h3>
           <p>
             {tr(
-              '拖动地图，双指、滚轮或右下角的加减号缩放。双击空地或点定位按钮复位。点击园区建筑、底部入口或按数字 1 到 9 打开面板，Esc 关闭。',
-              'Drag to pan. Pinch, scroll or use + and − to zoom. Double-click empty space or use Reset map to recenter. Click a building or the bottom bar, or press 1–9 to open a panel. Press Esc to close it.',
+              '自由经营时，点楼上的圆形标记预览详情，确认采购或研究才会扣费。切到行业冲击，沿虚线查看受影响的业务。点快讯可查阅原事件。地图动画和快讯可分别暂停，季度由你手动推进。',
+              'Outside the tutorial, select a marker to preview costs before buying or researching. Follow the dotted lines on the Impacts layer to affected districts or open a headline for the full event. Map animations and headlines pause separately. Only you can advance the quarter.',
             )}
           </p>
           <div className="shortcut-grid">
-            {shortcuts.map((name, i) => (
-              <span key={name}>
-                <kbd>{i + 1}</kbd> {name}
+            {[
+              ...shortcuts.map((name, i) => [String(i + 1), name]),
+              ['0', tr('数据中心', 'Data center')],
+              ['V', tr('运营图', 'Operations')],
+              ['B', tr('技术试点', 'Trials')],
+              ['E', tr('模型评测', 'Evaluation')],
+              ['M', tr('行业委托', 'Contracts')],
+              ['F', tr('全屏', 'Fullscreen')],
+              ['L', tr('切换图层', 'Map layers')],
+              ['Enter', tr('结算', 'Settle')],
+              ['Esc', tr('返回', 'Back')],
+              ['?', tr('指南', 'Guide')],
+            ].map(([key, name]) => (
+              <span key={key}>
+                <kbd>{key}</kbd> {name}
               </span>
             ))}
           </div>
           <p>
             {tr(
-              'Enter 查看待决事项或季度结算，F 切换全屏，? 打开指南。撤销只回退本季操作。每步自动保存在当前浏览器，换设备前请导出存档。',
-              'Press Enter to review pending decisions or end-of-quarter figures, F for fullscreen and ? for this guide. Undo only works within the current quarter. Each action autosaves in this browser. Export your save before switching devices.',
+              '拖动地图，双指或滚轮缩放。双击空地复位。每步自动保存，只能撤销本季操作。换设备前请导出存档。',
+              'Drag to pan. Pinch or scroll to zoom. Double-click blank space to reset. Actions autosave locally. Undo works within a quarter. Export before switching devices.',
             )}
           </p>
           <Link onClick={() => open('settings')}>{tr('设置与存档', 'Settings & saves')}</Link>

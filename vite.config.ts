@@ -9,6 +9,16 @@ export default defineConfig({
   build: {
     target: 'es2022',
     assetsInlineLimit: 2048,
-    rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'vendor', test: /node_modules/ }] } } },
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'vendor', test: /node_modules/ },
+            { name: 'history', test: /[\\/]src[\\/](history|i18n)[\\/]/ },
+            { name: 'simulation', test: /[\\/]src[\\/](game|lab|finance)[\\/]/ },
+          ],
+        },
+      },
+    },
   },
 })

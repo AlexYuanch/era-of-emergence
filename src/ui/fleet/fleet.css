@@ -1,0 +1,149 @@
+.chip-pickers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+.chip-pickers button {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  border: 1px solid var(--line);
+  padding: 8px;
+  border-radius: 8px;
+  line-height: 1.2;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.chip-pickers button:hover:enabled {
+  border-color: var(--accent);
+}
+.chip-pickers button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--tint);
+  color: #b73d1b;
+}
+.chip-pickers button:disabled {
+  color: var(--muted);
+  background: var(--soft);
+}
+.chip-pickers small {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.chip-pickers button:enabled small {
+  font: 12px var(--mono);
+}
+.chip-note {
+  margin-top: -6px;
+  color: var(--muted);
+  font-size: 12px;
+  min-height: 18px;
+}
+.chip-new {
+  color: #ad3916;
+  font-size: 10px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: var(--tint);
+}
+.center-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: white;
+  text-align: left;
+  width: 100%;
+}
+.center-shortcut:hover {
+  border-color: var(--accent);
+}
+.center-shortcut span {
+  display: grid;
+  gap: 3px;
+}
+.center-shortcut small {
+  color: var(--muted);
+  font-family: var(--mono);
+}
+.center-shortcut em {
+  margin-left: auto;
+  color: #b73d1b;
+  font-size: 12px;
+}
+.modal-fleet .spread > section {
+  gap: 13px;
+}
+@media (max-width: 1280px) {
+  .chip-pickers button {
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 7px;
+  }
+  .chip-pickers button:disabled small {
+    width: 100%;
+    justify-content: center;
+  }
+  .chip-pickers button:disabled {
+    justify-content: center;
+  }
+}
+@media (max-width: 520px) {
+  .chip-pickers button {
+    justify-content: center;
+  }
+  .chip-pickers button:enabled small {
+    margin-left: 0;
+  }
+  .chip-new {
+    display: none;
+  }
+  .modal-fleet .spread > section {
+    gap: 12px;
+  }
+  .modal-fleet .workspace .gpu-row {
+    grid-template-columns: 1.3fr 0.87fr 0.86fr 1.22fr;
+  }
+  .modal-fleet .gpu-row span {
+    overflow-wrap: anywhere;
+  }
+  .modal-fleet .center-shortcut {
+    gap: 6px;
+  }
+}
+
+.chip-pickers button:disabled {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+.chip-pickers button:disabled small {
+  width: 100%;
+  justify-content: center;
+}
+@media (max-width: 520px) {
+  .chip-pickers {
+    gap: 4px;
+  }
+  .chip-pickers button {
+    padding: 6px 2px;
+    font-size: 12px;
+    gap: 3px;
+  }
+  .chip-pickers button > svg {
+    width: 14px;
+    height: 14px;
+  }
+  .chip-pickers button:disabled small {
+    font-size: 9px;
+  }
+}

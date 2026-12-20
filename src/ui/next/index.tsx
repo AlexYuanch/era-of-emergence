@@ -1,37 +1,130 @@
+import { MissionLink } from '../missions'
 import { tr } from '../../i18n'
 import type { PanelProps } from '../contracts'
-import { outlook, researchGain } from '../../game/business'
+import { outlook } from '../../game/business'
 import { ages } from '../../game/ages'
-import { deltaMoney, FINAL_TURN, pct, short, when, yuan } from '../../game/format'
-import { Hint, KeyStat, Line, Link } from '../Elements'
-import { ArrowRight } from 'lucide-react'
+import { comma, deltaMoney, exactYuan, FINAL_TURN, pct, short, when, yuan } from '../../game/format'
+import { Hint, Line, Link } from '../Elements'
+import { ArrowRight, ChevronDown, TriangleAlert } from 'lucide-react'
+import './quarter.css'
+
+function CashFlow({
+  game: s,
+  forecast: f,
+}: {
+  game: PanelProps['game']
+  forecast: ReturnType<typeof outlook>
+}) {
+  const reward = f.medal?.cash ?? 0
+  const maximum = Math.max(f.income, reward, f.expenses, 1)
+  const costs = [
+    [tr('工资与创始人生活费', 'Payroll and founder stipend'), f.wages],
+    [tr('场地、管理和上市费用', 'Office, overhead and listing fees'), f.office],
+    [
+      s.fleet.cloud ? tr('云集群租金', 'Cloud rent') : tr('机房电费', 'Electricity'),
+      f.compute - f.facility.rent,
+    ],
+    [tr('外租存储', 'Offsite storage'), f.facility.rent],
+    [tr('服务交付与合规成本', 'Delivery and compliance'), f.delivery],
+    [tr('贷款利息', 'Interest due'), f.interest],
+  ] as const
+  const drivers = [
+    {
+      name: tr('服务收入', 'Service revenue'),
+      amount: f.income,
+      detail: f.m ? (
+        <Line label={tr('用户 × 人均收入', 'Users × revenue per user')}>
+          {comma(f.users)} × {exactYuan(f.rate)}
+        </Line>
+      ) : (
+        <p>{tr('尚无模型上线，本季没有服务收入。', 'No model is live, so there is no service revenue.')}</p>
+      ),
+    },
+    ...(reward ? [{ name: tr('委托奖励', 'Contract reward'), amount: reward, detail: f.medal?.title }] : []),
+    {
+      name: tr('待付支出', 'Costs due'),
+      amount: -f.expenses,
+      detail: costs.map(([label, amount]) =>
+        amount ? (
+          <div className="cost-part" key={label}>
+            <Line label={label}>{exactYuan(-amount)}</Line>
+            <i aria-hidden style={{ width: pct(amount / f.expenses, 3) }} />
+          </div>
+        ) : null,
+      ),
+    },
+  ]
+  return (
+    <div className="quarter-cash">
+      <div className="balance-path" data-deficit={f.cashEnd < 0}>
+        <div>
+          <small>{tr('当前现金', 'Cash now')}</small>
+          <strong title={exactYuan(s.cash)}>{yuan(s.cash)}</strong>
+        </div>
+        <div>
+          <small>{tr('结算净变动', 'Net change')}</small>
+          <strong title={exactYuan(f.settlement)}>{deltaMoney(f.settlement)}</strong>
+        </div>
+        <div>
+          <small>{tr('季末现金', 'Closing cash')}</small>
+          <strong title={exactYuan(f.cashEnd)}>{yuan(f.cashEnd)}</strong>
+        </div>
+      </div>
+      {drivers.map(({ name, amount, detail }) => (
+        <details key={name} className="cash-driver" data-outgo={amount < 0}>
+          <summary>
+            <span>{name}</span>
+            <i aria-hidden>
+              <b style={{ width: pct(Math.abs(amount) / maximum, 3) }} />
+            </i>
+            <strong title={exactYuan(amount)}>{deltaMoney(amount)}</strong>
+            <ChevronDown size={14} aria-hidden />
+          </summary>
+          <div>{detail}</div>
+        </details>
+      ))}
+    </div>
+  )
+}
 
 export default function Quarter({ game: s, dispatch, open, close }: PanelProps) {
   const f = outlook(s)
   const eraEnd = s.turn === ages[s.age.index].end
   const gap = f.cashEnd < 0
+  const pending = s.decision || (s.age.index > 0 && !s.age.charter)
   return (
-    <div className="workspace pad stack">
+    <div className="workspace pad stack quarter-preview">
       <div className="bar">
-        <h3>{tr('本季现金流', 'Quarterly cash flow')}</h3>
-        <Link onClick={() => open('report')}>{tr('明细与预测', 'View breakdown')}</Link>
+        <h3>{tr('本季现金流', 'Cash flow')}</h3>
+        <Link onClick={() => open('report')}>{tr('明细与预测', 'Full report')}</Link>
       </div>
-      <div className="grid3">
-        <KeyStat label={tr('服务收入', 'Service revenue')}>{yuan(f.income)}</KeyStat>
-        <KeyStat label={tr('待付支出', 'Costs due')}>{yuan(f.expenses)}</KeyStat>
-        <KeyStat label={tr('季末现金', 'Closing cash')}>
-          <span className={gap ? 'accent' : ''}>{yuan(f.cashEnd)}</span>
-        </KeyStat>
-      </div>
-      <hr />
-      <div>
-        <Line label={tr('结算净变动', 'Net change at settlement')}>{deltaMoney(f.net)}</Line>
+      <CashFlow game={s} forecast={f} />
+      {gap && (
+        <Hint warn>
+          <strong>
+            {tr('资金缺口 ', 'Cash shortfall ')}
+            {exactYuan(-f.cashEnd)}
+          </strong>
+          {tr(
+            '。继续结算会破产，证券不会自动出售。',
+            '. Settling now means bankruptcy. Shares won’t sell automatically.',
+          )}
+          <br />
+          <Link onClick={() => open('capital')}>{tr('处理资金缺口', 'Review financing')}</Link>
+        </Hint>
+      )}
+      <div className="quarter-outcomes">
         <Line label={tr('科研点', 'RP')}>
-          {s.points} → {s.points + researchGain(s)}
+          {s.points} → {s.points + f.pointGain}
         </Line>
         <Line label={tr('活跃用户', 'Active users')}>
           {short(s.users)} → {short(f.users)}
         </Line>
+        {f.trustChange !== 0 && (
+          <Line label={tr('信任', 'Trust')}>
+            {s.trust} → {Math.max(0, Math.min(100, s.trust + f.trustChange))}
+          </Line>
+        )}
         {f.m && (
           <Line label={tr('在线需求满足率', 'Demand served')} tone={f.sla < 0.9 ? 'warn' : ''}>
             {pct(f.sla, 1)}
@@ -57,18 +150,10 @@ export default function Quarter({ game: s, dispatch, open, close }: PanelProps) 
           </Line>
         )}
       </div>
-      {gap ? (
-        <Hint warn>
-          {tr('尚缺', 'Short by ')}
-          {yuan(-f.cashEnd)}
-          {tr(
-            '，继续结算会破产。证券不会自动出售。',
-            '. Ending the turn now will bankrupt the company. Your shares will not be sold automatically.',
-          )}
-          <br />
-          <Link onClick={() => open('capital')}>{tr('处理资金缺口', 'Review financing')}</Link>
-        </Hint>
-      ) : s.turn === FINAL_TURN ? (
+      <MissionLink game={s} open={open} />
+      {pending ? (
+        <Hint>{tr('需先处理当季事件或选择时代方针。', 'Resolve pending decisions before settling.')}</Hint>
+      ) : gap ? null : s.turn === FINAL_TURN ? (
         <Hint warn>
           {tr(
             '这是最后一季。结算后将按最终估值、完成的项目和现金余额判定结局。',
@@ -85,38 +170,41 @@ export default function Quarter({ game: s, dispatch, open, close }: PanelProps) 
         </Hint>
       ) : s.ap > 0 ? (
         <Hint>
-          {tr('还剩', 'You still have ')}
-          {s.ap} {tr('个行动点，未用完的点数不会带入下季。', 'AP. Unspent points expire at quarter end.')}
-          {s.ap > 0 && !s.fleet.count
+          <strong>{tr(`剩余 ${s.ap} 个行动点`, `${s.ap} AP left`)}</strong>
+          {tr('不会带入下季。', '. Unspent points expire at quarter end.')}
+          {!s.fleet.count
             ? tr(
-                ' 没有算力时，仍需支付办公与生活费用。',
-                ' You still pay office and living expenses without a cluster.',
+                '暂无算力，仍需支付办公与生活费用。',
+                ' Office and living costs still apply without a cluster.',
               )
             : ''}
         </Hint>
       ) : (
         <p>
           {tr(
-            '已在本季支付的采购、研发及人员调整费用不会重复扣除。进入下季后无法直接撤销本季操作。',
-            'Purchases, research and hiring are already paid. Ending the turn closes this quarter’s undo history.',
+            '已付款项已扣除。结算后不能撤销。',
+            'Already-paid costs are excluded. Settlement closes undo history.',
           )}
         </p>
       )}
-      <div className="btn-row">
+      <div className="btn-row quarter-footer">
         <button className="btn secondary" onClick={close}>
           {tr('继续规划', 'Keep planning')}
         </button>
         <button
-          className="btn accent-btn"
+          className={gap && !pending ? 'btn confirm-deficit' : 'btn accent-btn'}
           data-testid="confirm-next"
-          onClick={() => dispatch({ type: 'next' })}
+          onClick={() => (pending ? open('decision') : dispatch({ type: 'next' }))}
         >
-          {gap
-            ? tr('确认破产结算', 'Declare bankruptcy')
-            : s.turn === FINAL_TURN
-              ? tr('查看最终成绩', 'View results')
-              : tr('进入 ', 'Enter ') + when(s.turn + 1)}
-          <ArrowRight size={17} />
+          {gap && !pending && <TriangleAlert size={16} />}
+          {pending
+            ? tr('待决事项', 'Decisions')
+            : gap
+              ? tr('确认破产结算', 'Declare bankruptcy')
+              : s.turn === FINAL_TURN
+                ? tr('查看最终成绩', 'View results')
+                : tr('进入 ', 'Enter ') + when(s.turn + 1)}
+          {(!gap || pending) && <ArrowRight size={17} />}
         </button>
       </div>
     </div>

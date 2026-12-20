@@ -113,13 +113,13 @@ export function goals(s: Game, i = s.age.index) {
   const h = s.high
   const options: Goal[][] = [
     [
-      [tr('配置首批 GPU', 'Set up your first GPUs'), 'fleet', h.cards > 0],
+      [tr('配置首批芯片', 'Set up your first chips'), 'fleet', h.cards > 0],
       [tr('完成模型训练', 'Train a model'), 'train', !!s.models.length],
       [tr('发布首个模型', 'Launch a model'), 'product', s.live !== null],
       [tr('获得 1,000 名用户', 'Reach 1,000 users'), 'product', h.users >= 1000],
     ],
     [
-      [tr('建成 8 卡集群', 'Build an 8-GPU cluster'), 'fleet', h.cards >= 8],
+      [tr('建成 8 芯片集群', 'Build an 8-chip cluster'), 'fleet', h.cards >= 8],
       [tr('掌握 10 项技术', 'Research 10 technologies'), 'research', s.tech.length >= 10],
       [tr('训练 1B 级模型', 'Train a 1B model'), 'train', h.params >= 1],
       [tr('单季营收达 500 万', 'Reach ¥5M in quarterly revenue'), 'product', h.revenue >= 5e6],
@@ -160,7 +160,7 @@ export function advanceAge(s: Game) {
 
 export function researchInfo(s: Game, tech: Tech) {
   const boosts: Record<string, [string, boolean]> = {
-    ddp: [tr('用上 4 张 GPU', 'Set up 4 GPUs'), s.high.cards >= 4],
+    ddp: [tr('用上 4 颗芯片', 'Set up 4 chips'), s.high.cards >= 4],
     mixed: [tr('累计完成两次训练', 'Complete 2 training runs'), s.models.length >= 2],
     finetune: [tr('发布首个模型', 'Launch a model'), s.live !== null],
     filter: [tr('积累千名用户', 'Reach 1,000 users'), s.high.users >= 1000],
@@ -184,7 +184,7 @@ export function researchInfo(s: Game, tech: Tech) {
       tr('训练出推理分数 72 的模型', 'Train a model with a reasoning score of 72+'),
       s.models.some(m => m.reasoning >= 72),
     ],
-    paging: [tr('使用 32 张 GPU', 'Set up 32 GPUs'), s.high.cards >= 32],
+    paging: [tr('使用 32 颗芯片', 'Set up 32 chips'), s.high.cards >= 32],
     experts: [tr('完成 MoE 训练', 'Train an MoE model'), s.models.some(m => m.route === 'moe')],
     verify: [tr('开放两个版本权重', 'Release open weights for 2 models'), s.openModels.length >= 2],
     synthetic: [tr('代码能力达到 65', 'Reach a coding score of 65'), s.models.some(m => m.coding >= 65)],
@@ -199,11 +199,13 @@ export function researchInfo(s: Game, tech: Tech) {
   const cost = Math.ceil(base * (boost?.[1] ? 0.6 : 1) * (catching ? 0.75 : 1))
   const locked = known
     ? tr('已掌握', 'Already researched')
-    : tech.turn > s.turn + 8
-      ? tr(when(tech.turn - 8) + ' 起可超前研究', 'Early research opens in ' + when(tech.turn - 8))
-      : missing.length > 0
-        ? tr('前置技术 · ', 'Requires ') + missing.join(tr('、', ', '))
-        : ''
+    : s.historical && tech.turn > s.turn
+      ? tr(when(tech.turn) + ' 起可研究', 'Research opens in ' + when(tech.turn))
+      : tech.turn > s.turn + 8
+        ? tr(when(tech.turn - 8) + ' 起可超前研究', 'Early research opens in ' + when(tech.turn - 8))
+        : missing.length > 0
+          ? tr('前置技术 · ', 'Requires ') + missing.join(tr('、', ', '))
+          : ''
   return { boost, base, cost, catching, known, missing, locked }
 }
 
@@ -298,7 +300,7 @@ export function stages(s: Game): Record<Path, Stage[]> {
         turn: 11,
         gates: [
           [tr('模型能力 ≥ 48', 'Model capability ≥ 48'), s.high.quality >= 48],
-          [tr('集群 ≥ 8 卡', 'Cluster size ≥ 8 GPUs'), s.fleet.count >= 8],
+          [tr('集群 ≥ 8 颗芯片', 'Cluster size ≥ 8 chips'), s.fleet.count >= 8],
           [tr('掌握 10 项技术', 'Research 10 technologies'), s.tech.length >= 10],
         ],
       },

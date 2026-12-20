@@ -42,6 +42,8 @@ const newPage = async (width = 1440, height = 900) => {
     locale: 'zh-CN',
   })
   observe(page)
+  // Returning career. scripts/onboarding.mjs covers the first visit and the skip path.
+  await page.addInitScript(() => localStorage.setItem('eoe:mode-seen', '1'))
   await page.goto(base, { waitUntil: 'networkidle', timeout: 45000 })
   await page.waitForFunction(() => typeof window.render_game_to_text === 'function')
   await page.evaluate(() => document.fonts.ready)
@@ -203,10 +205,10 @@ async function opening() {
   await tid('buy-fleet')
   await close()
   await nav('research')
-  await click('[data-tech=causal]')
+  await click('[data-tech=bpe]')
   await layout('research')
   await click('.eoe-rd-action button')
-  await check({ tech: ['causal'], ap: 1 })
+  await check({ tech: ['bpe'], ap: 1 })
   await close()
   await district('train')
   const params = $('[data-testid=params]')
@@ -216,10 +218,10 @@ async function opening() {
   await params.fill('0.08')
   await layout('training')
   await tid('start-training')
-  await check({ ap: 0, cash: 455088 })
+  await check({ ap: 0, cash: 455443 })
   await close()
   await tid('language')
-  await check({ language: 'zh', cash: 455088, ap: 0 })
+  await check({ language: 'zh', cash: 455443, ap: 0 })
   await nav('report')
   await layout('report-zh')
   await close()
@@ -302,6 +304,10 @@ async function opening() {
   await click('.option-strip button:nth-child(2)')
   await check({ focus: 'systems' })
   await close()
+  await endTurn()
+  await check({turn:4,historical:true})
+  await click('[data-choice="2"]')
+  await tid('dismiss-report')
   await nav('research')
   await click('[data-tech=finetune]')
   await click('.eoe-rd-action button')
@@ -312,7 +318,7 @@ async function opening() {
   await tid('start-tune')
   await close()
   await endTurn()
-  await check({ turn: 4 })
+  await check({ turn: 5 })
   assert.equal((await state()).models.length, 2)
   console.log(
     'Opening, hardware, technology, training, deployment, funding, debt, trading, post-training, replay and language OK',
@@ -450,15 +456,14 @@ async function mobile() {
       'news',
       'race',
       'report',
+      'center',
+      'missions',
       'settings',
     ]) {
-      await page.keyboard.press(
-        String(
-          panels.includes(name)
-            ? ['fleet', 'research', 'train', 'product', 'staff', 'capital', 'news'].indexOf(name) + 1
-            : 0,
-        ),
-      )
+      const keys=['fleet','research','train','product','staff','capital','news']
+      if (keys.includes(name)) await page.keyboard.press(String(keys.indexOf(name)+1))
+      if (name === 'center') await page.keyboard.press('0')
+      if (name === 'missions') await page.keyboard.press('m')
       if (name === 'settings') await tid('settings')
       if (name === 'race' || name === 'report') await nav(name)
       await check({ panel: name })
@@ -488,7 +493,7 @@ async function playThrough() {
   await tid('buy-fleet')
   await close()
   await nav('research')
-  await click('[data-tech=causal]')
+  await click('[data-tech=bpe]')
   await click('.eoe-rd-action button')
   await close()
   await district('train')

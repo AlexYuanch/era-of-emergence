@@ -1,7 +1,7 @@
 import { tr } from '../i18n'
 import { evaluate, TECHS, type Parallel, type Plan } from '../lab'
 import { dataPrice, labOf, trainingStatus } from './business'
-import { decimal, safeTitle } from './format'
+import { cap, decimal, safeTitle } from './format'
 import type { Game, Recipe, Release, Training } from './types'
 
 const alignment = ['finetune', 'retrieve', 'sft', 'rlhf', 'dpo']
@@ -27,6 +27,7 @@ export function quoteTune(s: Game, parent: Release, recipe: Recipe, parallel: Pa
     tokens: parent.tokens,
     context: parent.context,
     data: parent.data,
+    ...(parent.source && { source: parent.source }),
     parallel,
   }
   const id = s.models.length + 1
@@ -38,6 +39,13 @@ export function quoteTune(s: Game, parent: Release, recipe: Recipe, parallel: Pa
     name,
     parent: parent.id,
     recipe,
+  }
+  if (parent.teacher) {
+    model.teacher = parent.teacher
+    const baseline = evaluate({ ...lab, tech: parent.tech }, base)
+    for (const key of ['quality', 'safety', 'reasoning', 'coding'] as const) {
+      model[key] = decimal(cap(parent[key] + model[key] - baseline[key]))
+    }
   }
   const fraction = (recipe === 'align' ? 0.012 : 0.019) * Math.max(1, added.length)
   const samples = decimal(Math.max(0.001, Math.min(250, parent.tokens * fraction)), 6)

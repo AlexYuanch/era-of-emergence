@@ -14,6 +14,7 @@ import { setLocale } from '../src/i18n'
 const gpu: Fleet = { gpu: '1080ti', count: 4, ram: 32, cloud: false }
 const buy: Action = { type: 'fleet', fleet: gpu }
 const start: Action = { type: 'train', plan: START_PLAN, name: 'Test-80M' }
+const pioneer = () => newSession(undefined, undefined, false, false)
 const next: Action = { type: 'next' }
 const launch: Action = { type: 'deploy', id: 1, channel: 'api', pricing: 1 }
 const decline: Action = { type: 'choice', option: 2 }
@@ -40,7 +41,7 @@ function example(strategy: Strategy = 'value', expert = false, seed = 20170612) 
 }
 
 test('2017 Q2 · founder, procurement, memory, research boost and rejection without mutation', () => {
-  const s = createGame()
+  const s = pioneer().game
   assert.equal(s.cash, 500000)
   assert.equal(s.team, 1)
   assert.equal(s.capital.founder, 1)
@@ -171,7 +172,7 @@ test('Switching channels does not reprice last quarter’s users before a raise'
 })
 
 test('A one-off contract changes cash and profit without inflating ARR or creating negative expenses', () => {
-  let s = move(createGame(), next, decline, next, next, next)
+  let s = move(createGame(), next, decline, next, next, decline, next)
   const old = s.cash
   s = move(s, { type: 'choice', option: 2 })
   assert.equal(s.cash - old, 60000)
@@ -298,7 +299,7 @@ test('Translation and replay preserve every decision, price, score and model', (
 })
 
 test('Post-training carries forward the immutable architecture and applies new alignment once', () => {
-  const first = move(createGame(), buy, start, next, decline, launch)
+  const first = move(pioneer().game, buy, start, next, decline, launch)
   const update = { type: 'tune', parent: 1, recipe: 'align', parallel: 'dp', name: 'adapted' } as const
   rejected(first, update)
   const trained = move(first, { type: 'research', id: 'finetune' })
@@ -323,7 +324,7 @@ test('Post-training carries forward the immutable architecture and applies new a
   const changed = move(later, { ...update, parallel: 'zero', name: 'retrofit' })
   assert.ok(!changed.job!.model.tech.includes('mla'))
   assert.ok(changed.job!.model.tech.includes('sft'))
-  const trace = newSession().trace
+  const trace = pioneer().trace
   trace.actions = [buy, start, next, decline, launch, { type: 'research', id: 'finetune' }, update, next]
   assert.deepEqual(loadText(JSON.stringify(trace)).game, result)
 })
@@ -340,8 +341,8 @@ test('Project placement locks on first build, takes time and changes subsequent 
   assert.deepEqual(s.sites, {})
   assert.equal(researchGain(north), researchGain(south))
   assert.equal(north.project!.remaining, 2)
-  const upper = move(north, next, next)
-  const lower = move(south, next, next)
+  const upper = move(north, next, decline, next)
+  const lower = move(south, next, decline, next)
   assert.equal(upper.stages.science, 1)
   assert.equal(researchGain(upper) - researchGain(lower), 2)
   assert.ok(upper.cash >= 0)
@@ -356,7 +357,7 @@ test('Project placement locks on first build, takes time and changes subsequent 
 })
 
 test('The two-quarter README walkthrough can be reproduced from the default seed', () => {
-  const opened = move(createGame(), buy, { type: 'research', id: 'causal' }, start)
+  const opened = move(pioneer().game, buy, { type: 'research', id: 'causal' }, start)
   assert.equal(opened.points, 0)
   assert.equal(opened.ap, 0)
   assert.equal(opened.job?.cost, 2960)

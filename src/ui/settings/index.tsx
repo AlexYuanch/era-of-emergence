@@ -31,6 +31,7 @@ export default function Settings({
   const [notice, setNotice] = useState('')
   const [name, setName] = useState(s.name)
   const [next, setNext] = useState(defaultCompany())
+  const [calendar, setCalendar] = useState(s.historical ? 0 : 1)
   const [expert, setExpert] = useState(s.expert ? 1 : 0)
   const [seed, setSeed] = useState(String(s.seed))
   const file = useRef<HTMLInputElement>(null)
@@ -77,7 +78,7 @@ export default function Settings({
       )
       return
     }
-    stage(newSession(safeTitle(next, 10) || defaultCompany(), Number(seed), expert === 1))
+    stage(newSession(safeTitle(next, 10) || defaultCompany(), Number(seed), expert === 1, calendar === 0))
   }
   return (
     <div className="workspace">
@@ -107,6 +108,7 @@ export default function Settings({
             </h2>
             <p>
               {when(pending.game.turn)} ·{' '}
+              {pending.game.historical ? tr('史实研发', 'Historical') : tr('超前研发', 'Pioneer')} ·{' '}
               {pending.game.expert ? tr('市场挑战', 'Market challenge') : tr('标准模式', 'Standard')} ·{' '}
               {yuan(pending.game.cash)} {tr('现金', 'Cash')}
             </p>
@@ -142,6 +144,7 @@ export default function Settings({
                 {when(s.turn)}
               </h3>
               <span className="tag">
+                {s.historical ? tr('史实研发', 'Historical') : tr('超前研发', 'Pioneer')} ·{' '}
                 {s.expert ? tr('市场挑战', 'Market challenge') : tr('标准模式', 'Standard')}　
                 {tr('种子', 'Seed ')}
                 {s.seed}
@@ -267,6 +270,23 @@ export default function Settings({
                     'Uses public funding rounds and IPO pricing. Recommended for your first game.',
                   )}{' '}
               {tr('两种模式都可达成独立工程胜利。', 'Project victories are available in both modes.')}
+            </p>
+            <Segmented
+              value={calendar}
+              label={tr('研发时间线', 'Research timeline')}
+              options={[
+                [0, tr('史实研发', 'Historical')],
+                [1, tr('超前研发', 'Pioneer')],
+              ]}
+              onChange={setCalendar}
+            />
+            <p>
+              {calendar === 0
+                ? tr('技术按参考季度解锁。', 'Research unlocks in the reference quarter.')
+                : tr(
+                    '允许提前 8 季研发，每季 +15% 科研点。',
+                    'Research up to 8 quarters early for +15% RP per quarter.',
+                  )}
             </p>
             <div className="row">
               <label className="field">

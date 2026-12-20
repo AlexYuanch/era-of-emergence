@@ -1,3 +1,4 @@
+import { Provenance, Governance, sourceName } from '../Provenance'
 import { artUrl } from '../assets'
 import { tr } from '../../i18n'
 import { useState } from 'react'
@@ -8,11 +9,11 @@ import type { PanelProps } from '../contracts'
 import { Command, Gauge, Hint, KeyStat, Line, Link, NextLink, Pick, Segmented, Tabs } from '../Elements'
 import { liveModel } from '../../game/world'
 
-export default function Products({ game: s, dispatch, open }: PanelProps) {
+export default function Products({ game: s, dispatch, open, section }: PanelProps) {
   const [id, setId] = useState(s.models.at(-1)?.id || 1)
   const [channel, setChannel] = useState(s.channel)
   const [pricing, setPricing] = useState(s.pricing)
-  const [tab, setTab] = useState<'deploy' | 'growth' | 'library'>('deploy')
+  const [tab, setTab] = useState<'deploy' | 'growth' | 'library'>(section === 'growth' ? 'growth' : 'deploy')
   const m = s.models.find(m => m.id === id) ?? s.models.at(-1)
   if (!m)
     return (
@@ -31,8 +32,8 @@ export default function Products({ game: s, dispatch, open }: PanelProps) {
                   'Launch a model here once training finishes. Check progress and cash before ending the turn.',
                 )
               : tr(
-                  '先在算力中心配置 GPU，再制定训练配方。模型在季度结算时入库。',
-                  'Set up GPUs in Compute and design a training run. Completed models enter your library at quarter end.',
+                  '先在算力中心配置芯片，再制定训练配方。模型在季度结算时入库。',
+                  'Set up a cluster in Compute and design a training run. Completed models enter your library at quarter end.',
                 )}
           </p>
           <NextLink onClick={() => open(s.fleet.count ? 'train' : 'fleet')}>
@@ -64,7 +65,10 @@ export default function Products({ game: s, dispatch, open }: PanelProps) {
           <section className="stack">
             <div className="bar">
               <h3>{tr('选择线上模型', 'Select a model')}</h3>
-              <Link onClick={() => open('train')}>{tr('训练新模型', 'Train another model')}</Link>
+              <div className="row-left">
+                <Link onClick={() => open('evaluation')}>{tr('评测', 'Evaluate')}</Link>
+                <Link onClick={() => open('train')}>{tr('训练新模型', 'Train another model')}</Link>
+              </div>
             </div>
             <Pick
               label={live ? tr('当前线上 · ', 'Live · ') + live.name : tr('尚未对外服务', 'No live model')}
@@ -86,7 +90,7 @@ export default function Products({ game: s, dispatch, open }: PanelProps) {
                 </KeyStat>
               ))}
             </div>
-            <hr />
+            <Provenance game={s} model={m} />
             <div className="stack tight">
               <h4>{tr('发布方式', 'Distribution')}</h4>
               <Segmented
@@ -159,8 +163,8 @@ export default function Products({ game: s, dispatch, open }: PanelProps) {
               <Line label={tr('有效吞吐 · 独占', 'Full-cluster throughput')}>
                 {short(Math.round(f.servingTPS))} tok/s
               </Line>
-              <Line label={tr('服务副本 / 批量', 'Replicas × GPUs / batch')}>
-                {capacity.replicas} × {capacity.cardsPerReplica} {tr('卡 /', 'GPUs /')}
+              <Line label={tr('服务副本 / 批量', 'Replicas × chips / batch')}>
+                {capacity.replicas} × {capacity.cardsPerReplica} {tr('颗 /', 'chips /')}
                 {capacity.batch}
               </Line>
               <Line label={tr('推理精度 / 资源瓶颈', 'Precision / bottleneck')}>
@@ -171,7 +175,7 @@ export default function Products({ game: s, dispatch, open }: PanelProps) {
                     ? tr('计算', 'Compute')
                     : tr('无法装载', 'No fit')}
               </Line>
-              <Line label={tr('每卡显存 / 单路 KV', 'VRAM / GPU · KV / seq.')}>
+              <Line label={tr('单颗显存 / 单路 KV', 'Memory / chip · KV / seq.')}>
                 {decimal(capacity.vram, 2)} / {decimal(capacity.kv, 3)} GB
               </Line>
               <Line label={tr('满载每百万词元成本', 'Full-load cost / 1M tokens')}>
@@ -191,7 +195,7 @@ export default function Products({ game: s, dispatch, open }: PanelProps) {
                   : f.sla < 0.9
                     ? tr(
                         '推理资源不足。可扩容、改善 KV 管理或降低训练配额。',
-                        'Inference is saturated. Add GPUs, improve KV handling or reduce the training cap.',
+                        'Inference is saturated. Add chips, improve KV handling or reduce the training cap.',
                       )
                     : tr(
                         '产品落后于市场，建议训练更强的模型。',
@@ -296,14 +300,17 @@ export default function Products({ game: s, dispatch, open }: PanelProps) {
               {tr('渠道推广 ·', 'Run campaign · ')}
               {yuan(campaignCost(s))}
             </Command>
+            <Governance game={s} />
+            <Link onClick={() => open('evaluation')}>{tr('评测与版本对比', 'Evaluation & comparison')}</Link>
             <p>
               {tr(
-                '独立审计立即增加 5 点信任，并将本季新增合规支出减少 75%。',
-                'An independent audit adds 5 trust now and cuts extra compliance costs by 75% this quarter.',
+                '审计覆盖已完成版本，核查量 −16，信任 +5，本季额外合规费 −75%。',
+                'Audit current versions. Review load −16, Trust +5, extra compliance fees −75% this quarter.',
               )}
             </p>
             <Command
               game={s}
+              testid="audit"
               onClick={() => dispatch({ type: 'audit' })}
               reason={
                 s.flags.includes('audit')
@@ -350,7 +357,7 @@ export default function Products({ game: s, dispatch, open }: PanelProps) {
                   {x.parent && <small>← {s.models.find(b => b.id === x.parent)?.name}</small>}
                   <small>
                     {when(x.turn)} · {routes[x.route]} {x.params}B · {x.tokens}
-                    {tr('B 词元', 'B tokens')}
+                    {tr('B 词元', 'B tokens')} · {sourceName(x)}
                   </small>
                 </span>
                 <span>

@@ -1,0 +1,206 @@
+.modal.modal-missions {
+  width: min(820px, calc(100vw - 24px));
+}
+.mission-rail {
+  display: grid;
+  grid-template-columns: repeat(13, 1fr);
+  gap: 6px;
+}
+.mission-rail button {
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  min-height: 35px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  font: 13px var(--mono);
+}
+.mission-rail button:disabled {
+  color: #9fa09c;
+}
+.mission-rail button.won {
+  background: #252827;
+  color: #fff;
+}
+.mission-rail button[aria-pressed='true'],
+.mission-rail button:enabled:hover {
+  color: var(--accent);
+  background: var(--tint);
+  border-color: var(--accent);
+}
+.mission-rail button.won[aria-pressed='true'] {
+  color: white;
+  background: var(--accent);
+  animation: stamp 0.45s ease-out;
+}
+.mission-source,
+.mission-link,
+.mission-time span,
+.mission-title,
+.mission-ticket .mission-prize,
+.mission-checks button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mission-source {
+  justify-content: space-between;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.mission-source .eyebrow {
+  font: 12px var(--mono);
+  margin-bottom: 4px;
+}
+.mission-source a {
+  flex-shrink: 0;
+}
+.mission-time span {
+  font: 13px var(--mono);
+  color: var(--muted);
+}
+.mission-pair {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.mission-pair.signed {
+  grid-template-columns: 1fr;
+}
+.mission-ticket {
+  border-radius: 12px;
+  border: 1px solid #dcddd8;
+  background: #fcfcfa;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 17px;
+  animation: ticket-up 0.32s both;
+}
+.mission-ticket[data-route='market'] {
+  animation-delay: 0.06s;
+}
+.mission-title > span {
+  display: grid;
+  place-items: center;
+  background: var(--tint);
+  color: #bf3c16;
+  width: 45px;
+  height: 45px;
+  border-radius: 10px;
+}
+.mission-title small {
+  color: var(--muted);
+}
+.mission-title > b {
+  margin-left: auto;
+  font: 14px var(--mono);
+}
+.mission-checks {
+  display: grid;
+  margin-block: 0 auto;
+}
+.mission-checks button {
+  font-size: 14px;
+  min-height: 37px;
+  text-align: left;
+}
+.mission-checks button svg:first-child {
+  color: #979a92;
+}
+.mission-checks button svg:last-child {
+  margin-left: auto;
+}
+.mission-checks button[data-met='true'] svg:first-child,
+.mission-checks button:hover {
+  color: var(--accent);
+}
+.mission-ticket .mission-prize {
+  border-top: 1px dashed #cfd0ca;
+  padding-top: 14px;
+  font-weight: 580;
+  color: #ad3513;
+}
+.mission-rule {
+  text-align: center;
+}
+.mission-result {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  text-align: center;
+}
+.mission-result p {
+  max-width: 48ch;
+}
+.mission-link {
+  flex-wrap: wrap;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 12px;
+  background: #fff;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+}
+.mission-link.ready,
+.mission-link:hover {
+  background: var(--tint);
+  border-color: #ffc4ad;
+}
+.mission-link strong {
+  font-weight: 590;
+}
+.mission-link span {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+.mission-link svg,
+.mission-link.ready span {
+  color: #cb401d;
+}
+@keyframes ticket-up {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+@keyframes stamp {
+  0% {
+    transform: scale(1.35) rotate(-15deg);
+    opacity: 0.1;
+  }
+  65% {
+    transform: scale(0.91) rotate(3deg);
+  }
+}
+@media (max-width: 650px) {
+  .mission-pair {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .mission-rail {
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+  .mission-ticket {
+    padding: 13px;
+    gap: 9px;
+  }
+  .mission-ticket .mission-prize {
+    padding-top: 9px;
+  }
+  .mission-source {
+    padding-bottom: 12px;
+  }
+  .mission-link {
+    padding: 10px 8px;
+    gap: 5px;
+  }
+  .mission-link > span {
+    font-size: 11px;
+  }
+}

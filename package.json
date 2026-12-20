@@ -1,6 +1,6 @@
 {
   "name": "era-of-emergence",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Era of Emergence · 涌现纪元 · A turn-based AI startup game. 从第一张显卡，到通用人工智能。",
   "homepage": "https://alexyuanch.github.io/era-of-emergence/",
   "repository": {
@@ -17,6 +17,7 @@
     "test": "tsx --test tests/*.test.ts src/history/*.test.ts",
     "balance": "tsx scripts/balance.ts",
     "smoke": "node --import tsx scripts/smoke.mjs",
+    "test:expansion": "node --import tsx scripts/expansion.mjs",
     "stress": "tsx scripts/stress.ts",
     "notices": "node scripts/notices.mjs",
     "standalone": "node scripts/standalone.mjs"

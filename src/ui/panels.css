@@ -24,6 +24,14 @@
   background: #292e3138;
   backdrop-filter: blur(5px);
 }
+.modal.modal-competition::backdrop {
+  backdrop-filter: none;
+  background: var(--paper);
+}
+.modal.modal-competition[open] {
+  box-shadow: none;
+  animation: none;
+}
 .modal-head {
   display: flex;
   align-items: center;
@@ -1134,6 +1142,32 @@
   letter-spacing: -0.035em;
 }
 
+.guide-topics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.workspace .guide-topics .decision-option {
+  display: block;
+  align-content: start;
+  padding: 14px;
+}
+.guide-topics strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.guide-topics strong svg:first-child {
+  color: var(--accent);
+}
+.guide-topics strong svg:last-child {
+  margin-left: auto;
+}
+@media (max-width: 510px) {
+  .guide-topics {
+    grid-template-columns: 1fr;
+  }
+}
 .shortcut-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

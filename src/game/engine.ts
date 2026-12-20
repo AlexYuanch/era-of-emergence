@@ -1,6 +1,15 @@
+import { experimentLock, experimentRP } from './experiments'
+import { distillQuote, fractions } from './distillation'
+import { reviewLock, grade } from './evaluation'
+import { trialLock, trialName, trialRule } from './trials'
+import { missionLock, missionGoals } from './missions'
+import { applyDecision } from './responsibility'
+import { routingBoard, traceRoute } from './routing'
+import { facilityQuote, storageTiers, centerTiers } from './facility'
 import { tr } from '../i18n'
 import { createCapital, financeAction, settleCapital } from '../finance'
-import { estimate, evaluate, GPUS, serve, TECHS } from '../lab'
+import { deviceLock, estimate, evaluate, ACCELERATORS, serve, TECHS } from '../lab'
+import { canSprint, openingSteps, pilotFee, pilotLoad, starts } from './opening'
 import { quoteTune } from './post'
 import { sites } from './sites'
 import { alias, events } from './world'
@@ -23,7 +32,6 @@ import {
   priceOptions,
   ramOptions,
   recruitCost,
-  researchGain,
   trainingStatus,
 } from './business'
 import {
@@ -42,12 +50,24 @@ import {
 import type { Action, Game, Result } from './types'
 
 export const defaultCompany = () => tr('初弦智能', 'FirstChord')
-export function createGame(name = defaultCompany(), seed = 20170612, expert = false): Game {
+export function createGame(
+  name = defaultCompany(),
+  seed = 20170612,
+  expert = false,
+  historical = true,
+  expansionAt = 0,
+): Game {
   return {
     version: 1,
+    expansionAt,
+    facility: { storage: 0, center: 0 },
+    assessments: [],
+    experiments: [],
+    governance: { audited: 0, safeguards: [], dispute: 'clear', history: [] },
     name: safeTitle(name, 10) || defaultCompany(),
     seed: seed >>> 0,
     expert,
+    historical,
     turn: 0,
     status: 'playing',
     cash: 500000,
@@ -68,6 +88,7 @@ export function createGame(name = defaultCompany(), seed = 20170612, expert = fa
     growth: 0,
     margin: 0,
     allocation: 0.75,
+    pilotLoad: 0,
     models: [],
     live: null,
     pricing: 1,
@@ -88,19 +109,44 @@ export function createGame(name = defaultCompany(), seed = 20170612, expert = fa
   }
 }
 export function effort(a: Action): number {
+  if (a.type === 'sprint') return 3
+  if (a.type === 'trial') return a.id === 'standard' ? 0 : 1
   if (a.type === 'capital') return a.order.type === 'raise' ? 1 : 0
-  return ['fleet', 'research', 'train', 'tune', 'deploy', 'staff', 'project', 'campaign', 'audit'].includes(
-    a.type,
-  )
+  return [
+    'fleet',
+    'facility',
+    'research',
+    'train',
+    'tune',
+    'distill',
+    'deploy',
+    'staff',
+    'project',
+    'campaign',
+    'audit',
+  ].includes(a.type)
     ? 1
     : 0
 }
 function settle(s: Game) {
   const t = s.turn
   const f = outlook(s)
-  const gain = researchGain(s)
   const c = settleCapital(s.capital, financialInput(s))
   const notes: string[] = []
+  if (f.medal) {
+    s.cash += f.medal.cash
+    s.otherIncome += f.medal.cash
+    s.mission = undefined
+    notes.push(
+      f.medal.title +
+        ' · ' +
+        (f.medal.success
+          ? (f.medal.points ? '+' + f.medal.points + ' RP' : '+' + yuan(f.medal.cash)) +
+            tr(' · 信任 +', ' · Trust +') +
+            f.medal.trust
+          : tr('逾期 · 信任 −3', 'Expired · Trust −3')),
+    )
+  }
   s.capital = c.capital
   // 预览已计提利息。结算绝不重复计算融资净流入或当季一次性投入。
   s.cash = moneyRound(s.cash + f.income - f.wages - f.compute - f.delivery - f.office + c.cashDelta)
@@ -114,7 +160,7 @@ function settle(s: Game) {
   const profit = f.net - s.investment + s.otherIncome
   if (profit > 0) s.profitable++
   s.trust = cap(s.trust + f.trustChange)
-  s.points += gain
+  s.points += f.pointGain
   if (s.job && f.training) {
     s.job.progress += f.training.delta
     if (s.job.progress >= 1 - 1e-9) {
@@ -150,6 +196,7 @@ function settle(s: Game) {
     ...s.ledger,
     {
       turn: t,
+      ...(f.medal ? { medal: f.medal } : {}),
       cash: s.cash,
       income: s.income,
       otherIncome: s.otherIncome,
@@ -170,6 +217,11 @@ function settle(s: Game) {
       tech: s.tech.length,
       team: s.team,
       gpu: s.fleet.count,
+      device: s.fleet.gpu,
+      facility: { ...s.facility },
+      ...(f.m ? { corpus: f.m.source ?? f.m.data } : {}),
+      ...(f.trial.active ? { trial: s.trial } : {}),
+      routing: !!s.routing,
       news: events(t).map(e => alias(e.title)),
       actions: s.log,
       feedback: f.feedback,
@@ -180,6 +232,8 @@ function settle(s: Game) {
   else if (t === FINAL_TURN) s.status = victories(s, value).length ? 'won' : 'survived'
   else {
     s.turn++
+    s.pilotLoad = 0
+    s.routing = undefined
     s.flags = []
     s.log = []
     s.investment = 0
@@ -207,6 +261,8 @@ export function act(game: Game, a: Action): Result {
     project: game.project ? { ...game.project } : undefined,
   }
   const done = (message: string, record = true): Result => {
+    // Releasing another model or auditing existing records changes evidence due this quarter.
+    if (s.decision?.source && (a.type === 'deploy' || a.type === 'audit')) s.decision = promptFor(s)
     if (record) s.log = [...s.log.slice(-49), message]
     s.cash = moneyRound(s.cash)
     s.ap -= cost
@@ -219,16 +275,122 @@ export function act(game: Game, a: Action): Result {
     s.investment += amount
   }
   switch (a.type) {
+    case 'sprint': {
+      if (!canSprint(game) || !starts.includes(a.channel))
+        return reject(tr('仅在首季开局可用', 'Only available at the start'))
+      let staged = game
+      for (const action of openingSteps(a.channel, s.historical)) {
+        const step = act(staged, action)
+        if (!step.ok) return reject(step.message)
+        staged = step.game
+      }
+      return { ok: true, game: staged, message: staged.log.at(-1)! }
+    }
+    case 'pilot': {
+      const load = pilotLoad(s)
+      if (!s.job || !load || !starts.includes(a.channel))
+        return reject(
+          tr(
+            '首季试发仅限 160M 以内、占用不超过 25% 的首个模型',
+            'Pilot requires a first-turn model up to 160M using at most 25% of compute',
+          ),
+        )
+      if (s.cash < pilotFee) return reject(tr('试发预算不足', 'Not enough cash for a pilot'))
+      const m = s.job.model
+      const check = serve(labOf(s), m)
+      if (!check.ok) return reject(check.errors[0])
+      spend(pilotFee)
+      s.models = [m]
+      s.job = undefined
+      s.pilotLoad = load
+      s.high.quality = m.quality
+      s.high.params = m.params
+      s.live = m.id
+      s.released = [m.id]
+      s.channel = a.channel
+      if (a.channel === 'open') s.openModels = [m.id]
+      return done(m.name + ' · ' + channels[a.channel] + tr(' 已试发 · ', ' pilot live · ') + yuan(pilotFee))
+    }
     case 'rename': {
       const n = safeTitle(a.name, 10)
       if (!n) return reject(tr('请输入公司名称', 'Enter a company name'))
       s.name = n
       return done(tr('公司更名为 ', 'Company renamed to ') + n)
     }
+    case 'experiment': {
+      const lock = experimentLock(s, a.id, a.answer)
+      if (lock) return reject(lock)
+      s.experiments = [...s.experiments, { id: a.id, turn: s.turn, answer: a.answer }]
+      s.points += experimentRP
+      return done(tr('实验通过 · 科研点 +', 'Experiment passed · RP +') + experimentRP)
+    }
+    case 'assess': {
+      const lock = reviewLock(s, a.model)
+      if (lock) return reject(lock)
+      if (typeof a.answers !== 'string' || !/^[01]{3}$/.test(a.answers))
+        return reject(tr('请完成三道题', 'Complete all three questions'))
+      const score = grade(s.seed, a.model, a.answers)
+      const trust = score === 3 ? 2 : 0
+      s.assessments = [...s.assessments, { turn: s.turn, model: a.model, answers: a.answers, score }]
+      s.points += score
+      s.trust = cap(s.trust + trust)
+      return done(
+        tr('盲评 ', 'Review ') +
+          score +
+          '/3 · +' +
+          score +
+          tr(' 科研点', ' RP') +
+          (trust ? tr(' · 信任 +2', ' · Trust +2') : ''),
+      )
+    }
+    case 'trial': {
+      const lock = trialLock(s, a.id)
+      if (lock) return reject(lock)
+      s.trial = a.id === 'standard' ? undefined : a.id
+      const price = s.trial ? trialRule(s.trial).cost : 0
+      s.points -= price
+      s.flags = [...s.flags, 'trial']
+      return done(trialName(s.trial) + (price ? ' · −' + price + tr(' 科研点', ' RP') : ''))
+    }
+    case 'mission': {
+      const lock = missionLock(s)
+      if (lock) return reject(lock)
+      if (a.route !== 'lab' && a.route !== 'market') return reject(tr('未知委托', 'Unknown contract'))
+      const goal = missionGoals(s, outlook(s), a.route)!
+      s.mission = { route: a.route }
+      return done(tr('已接单 · ', 'Accepted · ') + goal.title + ' · ' + when(goal.end))
+    }
+    case 'route': {
+      if (
+        !s.fleet.count ||
+        s.routing ||
+        typeof a.turns !== 'string' ||
+        !traceRoute(routingBoard(s.seed, s.turn), a.turns)?.solved
+      )
+        return reject(tr('检查本季调度线路与集群', 'Check this quarter’s network and cluster'))
+      s.routing = a.turns
+      return done(
+        tr('链路接通 · 本季训练与推理吞吐 +12%', 'Link online · Training and serving +12% this quarter'),
+      )
+    }
+    case 'facility': {
+      const { cost, error } = facilityQuote(s, a.facility)
+      if (error) return reject(error)
+      spend(cost)
+      s.facility = { ...a.facility }
+      s.flags = [...s.flags, 'facility']
+      return done(
+        centerTiers()[s.facility.center].label +
+          ' · ' +
+          storageTiers()[s.facility.storage].label +
+          ' · ' +
+          yuan(cost),
+      )
+    }
     case 'fleet': {
       const n = a.fleet
-      const gpu = GPUS.find(x => x.id === n.gpu)
-      if (!gpu || gpu.turn > s.turn) return reject(tr('型号尚未上市', 'GPU not available yet'))
+      const gpu = ACCELERATORS.find(x => x.id === n.gpu)
+      if (!gpu || gpu.turn > s.turn) return reject(tr('型号尚未上市', 'Chip not available yet'))
       if (
         !Number.isSafeInteger(n.count) ||
         n.count < 0 ||
@@ -245,6 +407,8 @@ export function act(game: Game, a: Action): Result {
           s.fleet.cloud === n.cloud)
       )
         return reject(tr('集群配置没有变化', 'Cluster unchanged'))
+      const lock = deviceLock(gpu, n.count, n.cloud)
+      if (lock) return reject(lock)
       if (s.flags.includes('fleet'))
         return reject(tr('本季已完成一次集群调整', 'You already changed the cluster this quarter'))
       if (s.job && !trainingStatus(s, n)?.e.ok)
@@ -259,13 +423,15 @@ export function act(game: Game, a: Action): Result {
         return reject(
           tr(
             '现金不足，请减少卡数、改用云租或先融资',
-            'Not enough cash. Try fewer GPUs, rent or raise funds.',
+            'Not enough cash. Try fewer chips, rent or raise funds.',
           ),
         )
       if (s.cash - x.cost < x.rental)
         return reject(tr('需备足整季云租金', 'Reserve one full quarter of rent first'))
       s.cash -= x.cost
-      s.fleet = n.count ? { ...n } : { ...s.fleet, count: 0, cloud: false }
+      s.fleet = n.count
+        ? { ...n }
+        : { ...s.fleet, count: 0, cloud: !!ACCELERATORS.find(g => g.id === s.fleet.gpu)?.cloudOnly }
       s.high.cards = Math.max(s.high.cards, n.count)
       s.flags = [...s.flags, 'fleet']
       return done(
@@ -275,7 +441,7 @@ export function act(game: Game, a: Action): Result {
               comma(n.count) +
               ' × ' +
               gpu.name +
-              tr(' · 每卡内存 ', ' · RAM per GPU ') +
+              tr(' · 每颗主机内存 ', ' · RAM per chip ') +
               n.ram +
               ' GB',
       )
@@ -309,6 +475,19 @@ export function act(game: Game, a: Action): Result {
       spend(price)
       s.job = { model: { ...evaluate(lab, a.plan), name, id, turn: s.turn }, progress: 0, cost: price }
       return done(tr('启动训练 ', 'Training started · ') + name + tr(' · 语料 ', ' · Data ') + yuan(price))
+    }
+    case 'distill': {
+      if (s.job) return reject(tr('已有训练任务', 'A training job is already running'))
+      const teacher = s.models.find(m => m.id === a.parent)
+      if (!teacher || !fractions.includes(a.ratio))
+        return reject(tr('蒸馏方案无效', 'Invalid distillation plan'))
+      const proposal = distillQuote(s, teacher, a.ratio, a.parallel, a.name)
+      if (proposal.error) return reject(proposal.error)
+      s.job = proposal.job
+      spend(s.job.cost)
+      return done(
+        tr('启动蒸馏 ', 'Distilling ') + teacher.name + ' → ' + s.job.model.name + ' · ' + yuan(s.job.cost),
+      )
     }
     case 'tune': {
       if (s.job) return reject(tr('已有训练任务', 'A training job is already running'))
@@ -428,6 +607,7 @@ export function act(game: Game, a: Action): Result {
       spend(c.cost ?? 0)
       s.cash += c.cash ?? 0
       s.otherIncome += c.cash ?? 0
+      applyDecision(s, s.decision, a.option)
       const label = s.decision.title
       s.decision = undefined
       return done(label + ' · ' + c.name + ' · ' + rewards(c))
@@ -440,7 +620,10 @@ export function act(game: Game, a: Action): Result {
       const price = risk ? auditCost(s) : campaignCost(s)
       if (s.cash < price) return reject(tr('现金不足', 'Not enough cash'))
       spend(price)
-      if (risk) s.trust = cap(s.trust + 5)
+      if (risk) {
+        s.trust = cap(s.trust + 5)
+        s.governance = { ...s.governance, audited: s.models.length }
+      }
       s.flags = [...s.flags, a.type]
       return done(
         (risk

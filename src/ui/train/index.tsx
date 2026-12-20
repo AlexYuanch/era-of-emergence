@@ -1,6 +1,9 @@
+import { corpora, corpusIds } from '../../lab/data'
+import { Distill } from './Distill'
+import { SourcePick, Provenance } from '../Provenance'
 import { tr } from '../../i18n'
 import { useState } from 'react'
-import { estimate, evaluate, GPUS, serve, START_PLAN, type Plan } from '../../lab'
+import { estimate, evaluate, ACCELERATORS, serve, START_PLAN, type Plan } from '../../lab'
 import {
   allocationOptions,
   contexts,
@@ -10,18 +13,8 @@ import {
   trainingStatus,
   unitPrice,
 } from '../../game/business'
-import {
-  comma,
-  decimal,
-  FINAL_TURN,
-  mixes,
-  modes,
-  pct,
-  routes,
-  tokenCount,
-  when,
-  yuan,
-} from '../../game/format'
+import { comma, decimal, FINAL_TURN, modes, pct, routes, tokenCount, when, yuan } from '../../game/format'
+import { pilotLoad } from '../../game/opening'
 import { Tune } from './Tune'
 import {
   Tabs,
@@ -81,8 +74,9 @@ function Active(props: PanelProps) {
             <h2>{m.name}</h2>
             {m.parent && (
               <p>
-                {tr('后训练基座', 'Post-training base')} · {s.models.find(x => x.id === m.parent)?.name} ·{' '}
-                {tokenCount((job.workTokens ?? 0) * 1e9)} {tr('等效训练词元', 'compute-equivalent tokens')}
+                {m.recipe === 'distill' ? tr('教师模型', 'Teacher') : tr('后训练基座', 'Post-training base')}{' '}
+                · {s.models.find(x => x.id === m.parent)?.name} · {tokenCount((job.workTokens ?? 0) * 1e9)}{' '}
+                {tr('等效训练词元', 'compute-equivalent tokens')}
               </p>
             )}
             <p>
@@ -100,6 +94,12 @@ function Active(props: PanelProps) {
             <Gauge value={job.progress} />
             <Line label={tr('结算后进度', 'After this quarter')}>{pct(job.progress + q.delta, 1)}</Line>
           </div>
+          <Provenance game={s} model={m} facility={f.facility} visit={() => open('center')} />
+          {pilotLoad(s) > 0 && (
+            <button className="btn accent-btn" data-testid="pilot-trigger" onClick={() => open('launch')}>
+              {tr('本季试发 · 不耗行动点', 'Launch this quarter · 0 AP')}
+            </button>
+          )}
           <Allocation {...props} />
           <Line label={tr('本季实际占用', 'Compute used this quarter')}>
             {pct(q.load, 1)} {tr('· 约', '· about ')}
@@ -142,8 +142,8 @@ function Active(props: PanelProps) {
           </div>
           <div>
             <Line label={tr('训练精度', 'Precision')}>{q.e.precision}</Line>
-            <Line label={tr('每卡显存', 'VRAM / GPU')}>{decimal(q.e.vram, 2)} GB</Line>
-            <Line label={tr('每卡主机内存', 'Host RAM / GPU')}>{q.e.ram} GB</Line>
+            <Line label={tr('单颗显存', 'Memory / chip')}>{decimal(q.e.vram, 2)} GB</Line>
+            <Line label={tr('每颗主机内存', 'Host RAM / chip')}>{q.e.ram} GB</Line>
             <Line label={tr('有效计算', 'Effective compute')}>{tokenCount(q.e.tf * 1e12)} FLOP/s</Line>
             <Line label={tr('语料已付', 'Data paid')}>{yuan(job.cost)}</Line>
           </div>
@@ -156,7 +156,7 @@ function Active(props: PanelProps) {
             {q.left + s.turn > FINAL_TURN + 1
               ? tr(
                   '当前工期将越过终局，请在算力中心扩容。',
-                  'This job will miss the deadline. Add GPUs in Compute.',
+                  'This job will miss the deadline. Expand the cluster.',
                 )
               : f.cashEnd < 0
                 ? tr('当前配置会导致现金耗尽，请先融资。', 'Cash will run out. Raise funds first.')
@@ -203,7 +203,9 @@ const presets = (): { name: string; plan: Plan }[] => [
   },
 ]
 export default function TrainPanel(props: PanelProps) {
-  const [tab, setTab] = useState<'base' | 'tune'>('base')
+  const [tab, setTab] = useState<'base' | 'tune' | 'distill'>(
+    props.section === 'distill' ? 'distill' : 'base',
+  )
   if (props.game.job) return <Active {...props} />
   if (!props.game.models.length) return <Pretrain {...props} />
   return (
@@ -215,10 +217,15 @@ export default function TrainPanel(props: PanelProps) {
         options={[
           ['base', tr('预训练', 'Pretraining')],
           ['tune', tr('后训练', 'Post-training')],
+          ['distill', <span data-testid="distill-tab">{tr('蒸馏', 'Distill')}</span>],
         ]}
       />
       {tab === 'base' ? (
         <Pretrain {...props} />
+      ) : tab === 'distill' ? (
+        <Distill {...props}>
+          <Allocation {...props} />
+        </Distill>
       ) : (
         <Tune {...props}>
           <Allocation {...props} />
@@ -230,20 +237,23 @@ export default function TrainPanel(props: PanelProps) {
 function Pretrain(props: PanelProps) {
   const { game: s, dispatch, open } = props
   const m = s.models.at(-1)
-  const [plan, setPlan] = useState<Plan>(
-    m
+  const [plan, setPlan] = useState<Plan>(() => {
+    const base: Plan = m
       ? {
           route: m.route,
           params: m.params,
           tokens: m.tokens,
           context: m.context,
           data: m.data,
+          ...(m.source && { source: m.source }),
           parallel: m.parallel,
         }
-      : START_PLAN,
-  )
+      : START_PLAN
+    const id = corpusIds.find(k => props.section === 'corpus:' + k && corpora()[k].turn <= s.turn)
+    return id ? { ...base, source: id, data: corpora()[id].mix } : base
+  })
   const [title, setTitle] = useState('')
-  const gpu = GPUS.find(g => g.id === s.fleet.gpu)!
+  const gpu = ACCELERATORS.find(g => g.id === s.fleet.gpu)!
   const lab = labOf(s)
   const e = estimate(lab, plan)
   const valid = e.ok
@@ -259,7 +269,9 @@ function Pretrain(props: PanelProps) {
   const train = trainingStatus(scenario)!
   const f = outlook(scenario)
   const q = unitPrice(s)
-  const power = valid ? Math.round(s.fleet.cloud ? q.rental * train.left : q.fullPower / train.speed) : 0
+  const power = valid
+    ? Math.round(s.fleet.cloud ? q.rental * train.left : (q.fullPower * train.days) / 90)
+    : 0
   const forecast = train.left + s.turn - 1
   const update = (changes: Partial<Plan>) => setPlan(p => ({ ...p, ...changes }))
   const warning =
@@ -369,12 +381,7 @@ function Pretrain(props: PanelProps) {
               options={contexts.map(x => [x, comma(x)])}
               onChange={context => update({ context })}
             />
-            <Pick
-              label={tr('数据来源', 'Data source')}
-              value={plan.data}
-              options={(['web', 'curated', 'synthetic'] as const).map(x => [x, mixes[x]])}
-              onChange={data => update({ data })}
-            />
+            <SourcePick game={s} plan={plan} change={setPlan} />
             <Pick
               label={tr('并行策略', 'Parallelism')}
               value={plan.parallel}
@@ -382,6 +389,7 @@ function Pretrain(props: PanelProps) {
               onChange={parallel => update({ parallel })}
             />
           </div>
+          <Provenance game={s} model={job.model} facility={f.facility} visit={() => open('center')} />
           <p>
             {tr('1 B = 10 亿。当前激活', 'Active parameters · ')}
             {e.active}
@@ -394,7 +402,7 @@ function Pretrain(props: PanelProps) {
             <summary>{tr('技术与成本假设', 'How estimates work')}</summary>
             <p>
               {tr(
-                '计算量从 6ND 起算，另计注意力与稀疏路由。单卡需容纳权重、梯度、优化器状态、激活与工作区。模型分片分摊参数，ZeRO 可跨卡分摊状态。云按整季计费，电费按设备占用结算。所有能力分数均为模拟值。',
+                '计算量从 6ND 起算，另计注意力与稀疏路由。单颗芯片需容纳权重、梯度、优化器状态、激活与工作区。模型分片分摊参数，ZeRO 可跨设备分摊状态。云按整季计费，电费按设备占用结算。所有能力分数均为模拟值。',
                 'Compute starts at 6ND plus attention and sparse routing. VRAM must fit weights, gradients, optimizer states, activations and workspaces. Model parallelism splits parameters. ZeRO shards training states. Cloud rent covers full quarters. Owned hardware uses metered power. Scores are simulated.',
               )}
             </p>
@@ -404,7 +412,7 @@ function Pretrain(props: PanelProps) {
           <h3>
             {tr('资源预检', 'Resource check')}
             <Link onClick={() => open('fleet')}>
-              {s.fleet.count ? comma(s.fleet.count) + ' × ' + gpu.name : tr('配置 GPU', 'Set up GPUs')}
+              {s.fleet.count ? comma(s.fleet.count) + ' × ' + gpu.name : tr('配置芯片', 'Set up chips')}
             </Link>
           </h3>
           <div className="grid2">
@@ -422,21 +430,19 @@ function Pretrain(props: PanelProps) {
             </KeyStat>
           </div>
           <div className="stack tight">
-            <Line label={tr('每卡显存', 'VRAM / GPU')} tone={e.vram > gpu.vram ? 'warn' : ''}>
+            <Line label={tr('单颗显存', 'Memory / chip')} tone={e.vram > gpu.vram ? 'warn' : ''}>
               {decimal(e.vram, 2)} / {gpu.vram} GB
             </Line>
             <Gauge value={e.vram} total={gpu.vram} warn={e.vram > gpu.vram} />
-            <Line label={tr('每卡主机内存', 'Host RAM / GPU')} tone={e.ram > lab.ram ? 'warn' : ''}>
+            <Line label={tr('每颗主机内存', 'Host RAM / chip')} tone={e.ram > lab.ram ? 'warn' : ''}>
               {e.ram} / {lab.ram} GB
             </Line>
             <Gauge value={e.ram} total={lab.ram} warn={e.ram > lab.ram} />
           </div>
           <div>
             <Line label={tr('训练量 · ', 'Compute · ') + e.precision}>{e.flops.toExponential(2)} FLOPs</Line>
-            <Line label={tr('算力利用率 / 独占耗时', 'Utilization / full-GPU time')}>
-              {valid
-                ? pct(e.utilization, 1) + ' / ' + decimal(90 / train.speed, 1) + tr(' 天', ' days')
-                : '—'}
+            <Line label={tr('算力利用率 / 独占耗时', 'Utilization / full-load time')}>
+              {valid ? pct(e.utilization, 1) + ' / ' + decimal(train.days, 1) + tr(' 天', ' days') : '—'}
             </Line>
             <Line label={tr('推理 / 代码 / 安全', 'Reasoning / code / safety')}>
               {valid ? [predicted.reasoning, predicted.coding, predicted.safety].join(' / ') : '—'}

@@ -1,3 +1,4 @@
+import { Provenance } from '../Provenance'
 import { useState, type ReactNode } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { tr } from '../../i18n'
@@ -47,6 +48,7 @@ export function Tune({ game: s, dispatch, open, children }: PanelProps & { child
               .reverse()
               .map(m => [m.id, m.name + ' · ' + m.params + 'B · ' + comma(m.context)])}
           />
+          <Provenance game={s} model={updated} facility={f.facility} visit={() => open('center')} />
           <label className="field">
             <span>{tr('新版本代号', 'New version name')}</span>
             <input
@@ -122,7 +124,7 @@ export function Tune({ game: s, dispatch, open, children }: PanelProps & { child
           </div>
           <div className="grid2">
             <KeyStat label={tr('所需季度', 'Quarters needed')}>{valid ? status.left : '—'}</KeyStat>
-            <KeyStat label={tr('每卡显存', 'VRAM / GPU')}>{decimal(status.e.vram, 2)} GB</KeyStat>
+            <KeyStat label={tr('单颗显存', 'Memory / chip')}>{decimal(status.e.vram, 2)} GB</KeyStat>
           </div>
           <div>
             <Line label={tr('标注与筛选词元', 'Curated tokens')}>

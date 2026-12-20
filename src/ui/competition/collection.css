@@ -1,0 +1,231 @@
+.eo-cats {
+  width: max-content;
+}
+.eo-hall {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 0.31fr);
+  gap: 32px;
+  align-items: start;
+}
+.eo-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: 8px;
+  align-items: stretch;
+}
+.eo-wall button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 4px 14px;
+  border-radius: 9px;
+  font-size: 12px;
+  color: #656862;
+}
+.eo-wall button[data-earned='true'] {
+  color: var(--ink);
+  font-weight: 580;
+}
+.eo-wall button:hover,
+.eo-wall button[aria-pressed='true'] {
+  background: white;
+  box-shadow: 0 5px 24px #1b1c180d;
+}
+.eo-wall button > i {
+  height: 3px;
+  background: #e1e3de;
+  width: 50%;
+  margin-top: auto;
+}
+.eo-wall button b {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.eo-emblem {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 68px;
+  aspect-ratio: 84/90;
+  --medal-face: #ebede7;
+  color: #bbbfba;
+}
+.eo-emblem svg:first-child {
+  width: 100%;
+  position: absolute;
+  inset: 0;
+}
+.eo-emblem svg + svg {
+  z-index: 1;
+  color: #898e87;
+}
+.eo-emblem[data-on='true'] {
+  --medal-face: white;
+  color: #343936;
+  filter: drop-shadow(0 3px 1px #141b1320);
+}
+.eo-emblem[data-on='true'] svg + svg {
+  color: #242824;
+}
+.eo-emblem[data-on='true'][data-tier='1'] {
+  color: var(--accent);
+}
+.eo-emblem[data-on='true']:is([data-tier='2'], [data-tier='3']) {
+  --medal-face: #2a2d29;
+  color: var(--accent);
+}
+.eo-emblem[data-on='true']:is([data-tier='2'], [data-tier='3']) svg + svg {
+  color: white;
+}
+.eo-emblem[data-on='true'][data-tier='3'] {
+  --medal-face: #d9471b;
+  color: #232723;
+}
+.eo-detail {
+  position: sticky;
+  top: 16px;
+  text-align: center;
+  background: white;
+  padding: 32px 20px;
+  border-radius: 15px;
+  box-shadow: 0 8px 34px #1519120a;
+}
+.eo-detail .eo-stack {
+  gap: 8px;
+}
+.eo-detail .eo-emblem {
+  width: 126px;
+  margin-bottom: 20px;
+  animation: eo-rise 0.42s both;
+}
+.eo-detail .eo-emblem svg + svg {
+  width: 48px;
+  height: 48px;
+}
+.eo-detail small {
+  color: var(--eo-muted);
+}
+.eo-record,
+.eo-current {
+  display: flex;
+  gap: 16px 32px;
+  align-items: center;
+  padding: 18px 8px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--eo-line);
+}
+.eo-current {
+  background: #242823;
+  color: white;
+  padding: 18px;
+  border-radius: 10px;
+  text-align: left;
+}
+.eo-current svg:last-child {
+  margin-left: auto;
+}
+.eo-record-name {
+  flex: 1;
+  min-width: 210px;
+  display: grid;
+  text-align: left;
+  gap: 5px;
+  font-size: 17px;
+  font-weight: 610;
+}
+.eo-record-name small {
+  color: var(--eo-muted);
+  font-weight: 440;
+}
+.eo-record-name:hover {
+  color: var(--eo-red);
+}
+@media (max-width: 740px) {
+  .eo-hall {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .eo-detail {
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    text-align: left;
+    padding: 13px 15px;
+    top: 0;
+    z-index: 1;
+  }
+  .eo-detail .eo-emblem {
+    width: 72px;
+    margin: 0;
+    flex: none;
+  }
+  .eo-detail .eo-emblem svg + svg {
+    width: 29px;
+    height: 29px;
+  }
+  .eo-detail .eo-stack {
+    gap: 2px;
+    font-size: 12px;
+  }
+  .eo-wall {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .eo-cats button {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+}
+.eo-cats {
+  width: fit-content;
+  min-width: 0;
+}
+@media (max-width: 450px) {
+  .eo-cats button {
+    padding-inline: 6px;
+    flex: auto;
+  }
+}
+.eo-history-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px 12px;
+  padding: 18px 0;
+  border-block: 1px solid var(--eo-line);
+}
+.eo-history-stats > div {
+  display: grid;
+  gap: 5px;
+}
+.eo-history-stats b {
+  font: 500 clamp(18px, 2.1vw, 28px) var(--mono);
+}
+.eo-history-stats small {
+  color: var(--eo-muted);
+}
+.eo-history-stats > div:nth-child(2) b {
+  color: var(--eo-red);
+}
+@media (max-width: 640px) {
+  .eo-history-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.eo-keepsakes {
+  gap: 15px 26px;
+}
+.eo-keepsakes .eo-emblem {
+  width: 74px;
+  margin: 0;
+}
+.eo-keepsakes b {
+  display: block;
+  margin-bottom: 6px;
+}
+.eo-keepsakes small {
+  color: var(--eo-muted);
+  font: 11px var(--mono);
+}

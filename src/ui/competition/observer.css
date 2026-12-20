@@ -1,0 +1,40 @@
+.eo-unlock {
+  position: fixed;
+  right: 20px;
+  top: 96px;
+  z-index: 8;
+  background: #212323;
+  color: white;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 14px 22px;
+  text-align: left;
+  border-radius: 10px;
+  box-shadow: 0 14px 40px #0002;
+  font-size: 12px;
+  animation: eo-chime 0.5s both;
+}
+.eo-unlock svg {
+  color: #ff8059;
+}
+.eo-unlock b {
+  display: block;
+  font-size: 15px;
+  margin-top: 4px;
+}
+@keyframes eo-chime {
+  from {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eo-unlock {
+    animation: none;
+  }
+}

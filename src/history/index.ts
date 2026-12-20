@@ -1,3 +1,4 @@
+import { industry, type Topic } from './industry'
 /**
  * 日期取自公开发布、论文首版或法规公布/施行节点，详见 docs/history.md。
  * actor 使用资料原名以便核验，界面由 game/world.ts 统一替换。impact 和 strength 属于游戏设定。
@@ -15,6 +16,7 @@ export interface Milestone {
   impact: 'quality' | 'efficiency' | 'open' | 'demand' | 'supply' | 'regulation' | 'capital' | 'talent'
   strength: 1 | 2 | 3
   simulated?: boolean
+  topic?: Topic
 }
 
 function event(
@@ -32,7 +34,7 @@ function event(
   return { id, turn, date, actor, title, body, url, kind, impact, strength }
 }
 
-export const history: Milestone[] = [
+const marketNews: Milestone[] = [
   event(
     '2017-06-12',
     'transformer',
@@ -1845,3 +1847,5 @@ export const history: Milestone[] = [
     'https://deploymentsafety.openai.com/gpt-live-1-2',
   ),
 ]
+
+export const history = [...marketNews, ...industry].sort((a, b) => a.date.localeCompare(b.date))

@@ -1,0 +1,612 @@
+.signal-field,
+.signal-routes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.signal-routes {
+  fill: none;
+  color: var(--accent);
+  stroke-linecap: round;
+}
+.signal-tracer {
+  animation: signal-transmit 2.35s linear infinite;
+  stroke: currentColor;
+}
+@keyframes signal-transmit {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+.signal {
+  position: absolute;
+  pointer-events: auto;
+  z-index: 2;
+  width: var(--signal);
+  height: var(--signal);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  --glow: #383e3a42;
+  --face: #262928;
+}
+.signal[data-priority='true'],
+.signal[aria-expanded='true'] {
+  --glow: #ff5c21a1;
+  --face: var(--accent);
+}
+.signal::before,
+.signal-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.signal::before {
+  pointer-events: none;
+  content: '';
+  border: 1.5px solid var(--glow);
+  animation: signal-sonar 2.75s ease-out var(--offset) infinite;
+}
+.signal::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: calc(100% - 4px);
+  transform: translateX(-50%) rotate(45deg);
+  width: 9px;
+  height: 9px;
+  background: white;
+  z-index: -1;
+  box-shadow: 2px 2px 4px #30332c30;
+}
+.signal-face {
+  display: grid;
+  place-items: center;
+  color: white;
+  background: linear-gradient(155deg, #ffffff28, transparent 56%), var(--face);
+  border: 2px solid white;
+  box-shadow:
+    0 4px 8px #1d201e26,
+    0 1px 2px #25252124,
+    inset 0 -2px 3px #28252220;
+  animation: signal-in 0.27s cubic-bezier(0.23, 1.34, 0.58, 1);
+  transition: scale 0.15s;
+}
+.signal-face svg {
+  width: 55%;
+  height: 55%;
+  stroke-width: 2;
+}
+.signal-face b {
+  font: 11px/16px var(--mono);
+  min-width: 18px;
+  border-radius: 12px;
+  position: absolute;
+  right: -8px;
+  top: -5px;
+  border: 1px solid white;
+  background: var(--ink);
+}
+.signal-tag {
+  position: absolute;
+  left: calc(100% + 7px);
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  white-space: nowrap;
+  border-radius: 6px;
+  background: #222523;
+  color: white;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 560;
+  box-shadow: 0 4px 10px #161b1620;
+  opacity: 0;
+  transition: opacity 0.14s;
+}
+.signal[data-flip='true'] .signal-tag {
+  left: auto;
+  right: calc(100% + 7px);
+}
+.signal:is(:hover, :focus-visible, [aria-expanded='true']) {
+  z-index: 4;
+}
+.signal:is(:hover, :focus-visible) .signal-tag {
+  opacity: 1;
+}
+.signal:is(:hover, :focus-visible, [aria-expanded='true']) .signal-face {
+  scale: 1.12;
+}
+.signal-field[data-moving='true'] .signal {
+  pointer-events: none;
+}
+.campus[data-map-layer='impact'] .campus-motion .data-pulse {
+  opacity: 0;
+}
+.campus[data-map-layer='impact'] .campus-motion {
+  opacity: 0.48;
+}
+.campus[data-static='true'] :is(.signal-tracer, .hot-pin i) {
+  animation-play-state: paused;
+}
+.campus[data-static='true'] .signal::before {
+  animation-play-state: paused;
+}
+@keyframes signal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+}
+@keyframes signal-sonar {
+  0%,
+  8% {
+    transform: scale(0.97);
+    opacity: 0.9;
+  }
+  68%,
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+.signal-detail {
+  position: absolute;
+  z-index: 6;
+  pointer-events: auto;
+  outline: none;
+  padding: 10px 16px 15px;
+  background: var(--paper);
+  box-shadow:
+    0 14px 42px #19211b24,
+    0 2px 5px #19211b0f;
+  border: 1px solid #d8dcd5;
+  border-radius: 15px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  animation: signal-show 0.17s ease-out;
+}
+.signal-detail header,
+.signal-detail footer,
+.signal-detail button,
+.layer-switch,
+.layer-switch button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.signal-detail header {
+  font-size: 13px;
+  font-weight: 590;
+  color: #b43d19;
+  margin-right: -6px;
+}
+.signal-detail header i {
+  flex: 1;
+}
+.signal-detail header small {
+  white-space: nowrap;
+  font: 11px var(--mono);
+  color: #6b7069;
+}
+.signal-detail header button {
+  width: 29px;
+  height: 29px;
+  border-radius: 7px;
+  justify-content: center;
+  color: var(--ink);
+}
+.signal-detail header button:hover {
+  background: var(--soft);
+}
+.signal-detail header button svg {
+  width: 16px;
+  height: 16px;
+}
+.signal-detail h3 {
+  font-size: 18px;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+.signal-detail p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #616761;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.signal-detail footer {
+  justify-content: space-between;
+  margin-top: 15px;
+  flex-wrap: wrap;
+}
+.signal-detail footer button {
+  font-size: 12px;
+  min-height: 35px;
+  font-weight: 560;
+  justify-content: center;
+}
+.signal-detail footer button:last-child {
+  background: #222524;
+  border-radius: 8px;
+  padding: 6px 12px;
+  color: white;
+}
+.signal-detail footer button:only-child {
+  width: 100%;
+}
+.signal-detail footer button:hover {
+  color: #b14121;
+}
+.signal-detail footer button:last-child:hover {
+  color: white;
+  background: #cd431f;
+}
+.signal-progress {
+  height: 5px;
+  background: #e1e4de;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-block: 10px 7px;
+}
+.signal-progress i {
+  background: var(--accent);
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  animation: signal-advance 0.45s ease-out;
+}
+@keyframes signal-advance {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes signal-show {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+.layer-switch {
+  position: absolute;
+  z-index: 2;
+  left: calc(50% + min(134px, 9vw));
+  transform: translateX(-50%);
+  bottom: clamp(10px, 2.1vh, 30px);
+  padding: 4px;
+  gap: 2px;
+  border: 1px solid #dcded7;
+  border-radius: 13px;
+  background: #fffe;
+  box-shadow:
+    0 2px 5px #22272008,
+    0 4px 18px #262a2208;
+}
+.layer-switch button {
+  padding: 0 11px;
+  height: 32px;
+  color: #565b54;
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
+  border-radius: 9px;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.layer-switch svg {
+  width: 16px;
+  height: 16px;
+}
+.layer-switch b {
+  font: 11px var(--mono);
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: #eaece7;
+  color: #414440;
+}
+.layer-switch button:hover {
+  background: #f2f3ee;
+}
+.layer-switch button[aria-pressed='true'] {
+  background: #252826;
+  color: white;
+}
+.layer-switch button[aria-pressed='true'] svg {
+  color: #ff845f;
+}
+.layer-switch button[aria-pressed='true'] b {
+  color: white;
+  background: #494d49;
+}
+.layer-switch button:first-child,
+.layer-switch button.layer-motion {
+  padding: 0 9px;
+}
+.layer-motion svg {
+  width: 13px;
+  height: 13px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .layer-switch .layer-motion,
+  .signal::before {
+    display: none;
+  }
+}
+@media (max-height: 760px), (max-width: 1000px) {
+  .layer-switch {
+    bottom: 8px;
+    padding: 3px;
+    border-radius: 11px;
+  }
+  .layer-switch button {
+    padding: 0 8px;
+    font-size: 12px;
+    height: 28px;
+    gap: 5px;
+  }
+}
+@media (max-height: 465px) and (min-width: 540px) {
+  .layer-switch {
+    bottom: 4px;
+    gap: 0;
+    padding: 2px;
+  }
+  .layer-switch button {
+    height: 25px;
+  }
+  .layer-switch button span {
+    display: none;
+  }
+}
+@media (max-width: 740px) and (min-height: 560px), (max-width: 539px) {
+  .layer-switch {
+    left: 50%;
+    bottom: 82px;
+  }
+  .layer-switch button {
+    height: 32px;
+  }
+  .signal-tag {
+    display: none;
+  }
+}
+@media (max-width: 740px) and (min-height: 560px) and (max-height: 735px),
+  (max-width: 539px) and (max-height: 735px) {
+  .layer-switch {
+    bottom: 68px;
+  }
+  .layer-switch button {
+    height: 28px;
+  }
+}
+
+.campus .map-pin.micro-pin {
+  font-size: 10px;
+  padding-inline: 4px;
+}
+.map-pin.micro-pin > i {
+  display: none;
+}
+@media (max-width: 740px), (max-height: 540px) {
+  .signal-face b {
+    font-size: 10px;
+    line-height: 13px;
+    min-width: 15px;
+    right: -6px;
+    top: -8px;
+  }
+}
+@media (max-width: 539px) and (max-height: 570px) {
+  .layer-switch {
+    bottom: 60px;
+    padding: 2px;
+  }
+  .layer-switch button {
+    height: 26px;
+  }
+  .wire.wire-feed,
+  .map-tools {
+    bottom: 6px;
+  }
+}
+@media (max-width: 740px) and (min-height: 560px) and (max-height: 735px),
+  (max-width: 539px) and (max-height: 735px) {
+  .game-shell .status-line {
+    top: 61px;
+  }
+  .game-shell .status-line button {
+    padding-block: 4px;
+  }
+}
+@media (min-width: 741px) and (max-height: 690px) {
+  .game-shell .status-line {
+    top: 10px;
+  }
+}
+@media (max-width: 539px) and (max-height: 735px) {
+  .game-shell .timebox {
+    width: max-content;
+    max-width: 40%;
+  }
+  .game-shell .status-line {
+    max-width: 51%;
+  }
+}
+.campus .impact-key {
+  display: none;
+}
+@media (min-width: 741px) and (min-height: 576px) {
+  .campus[data-map-layer='impact'] ~ .goals {
+    display: none;
+  }
+  .campus .impact-key {
+    display: block;
+    animation: signal-show 0.17s ease-out;
+    max-height: calc(69% - 162px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .impact-key h3 {
+    margin-bottom: 6px;
+  }
+  .impact-key h3 svg:first-child {
+    color: var(--accent);
+  }
+  .impact-key button {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    font-size: 13px;
+    min-height: 42px;
+    line-height: 1.4;
+    font-weight: 540;
+  }
+  .impact-key button svg {
+    color: #626561;
+  }
+  .impact-key button svg:last-child {
+    margin-left: auto;
+  }
+  .impact-key button:is(:focus-visible, :hover),
+  .impact-key button:is(:focus-visible, :hover) svg {
+    color: #bf3b12;
+  }
+  .impact-key button:focus-visible {
+    outline-offset: -2px;
+  }
+  .signal[data-highlight='true'] .signal-face {
+    box-shadow: 0 0 0 6px #fc693d41;
+    scale: 1.1;
+  }
+}
+@media (max-width: 1100px), (max-height: 760px) {
+  .impact-key button {
+    font-size: 12px;
+    min-height: 34px;
+    gap: 6px;
+  }
+  .impact-key button svg:last-child {
+    display: none;
+  }
+}
+@media (max-height: 635px) {
+  .campus .impact-key {
+    max-height: calc(100% - 204px);
+  }
+}
+.campus-changes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+.campus-changes span {
+  position: absolute;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  padding: 6px 10px;
+  background: #252725;
+  box-shadow: 0 3px 10px #182c1f24;
+  border-radius: 30px;
+  color: #fff;
+  font: 500 13px var(--mono);
+  white-space: nowrap;
+  animation: campus-collect 1.5s both;
+}
+.campus-changes svg {
+  color: #ff865f;
+}
+@keyframes campus-collect {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -10%) scale(0.76);
+  }
+  15%,
+  55% {
+    opacity: 1;
+    transform: translate(-50%, -65%);
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--tx) - 50%), var(--ty)) scale(0.48);
+  }
+}
+@media (max-width: 740px) {
+  .campus-changes span {
+    padding: 5px 6px;
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .campus-changes {
+    display: none;
+  }
+}
+
+/* Keep transient achievements in the unused part of the map sidebar on short screens. */
+@media (min-width: 540px) and (max-height: 559px) {
+  .eo-unlock:has(+ .game-shell .campus) {
+    top: calc(50% - 15px);
+    left: 12px;
+    right: auto;
+    max-width: 136px;
+    padding: 7px 9px;
+    gap: 6px;
+  }
+  .eo-unlock:has(+ .game-shell .campus) svg {
+    width: 18px;
+    height: 18px;
+  }
+  .eo-unlock:has(+ .game-shell .campus) span {
+    font-size: 0;
+  }
+  .eo-unlock:has(+ .game-shell .campus) b {
+    font-size: 11px;
+    line-height: 14px;
+    margin: 0;
+    max-height: 28px;
+    overflow: hidden;
+  }
+}
+
+.layer-switch {
+  anchor-name: --campus-controls;
+}
+
+/* A successful action still leaves the map controls available. */
+.game-shell:has(.layer-switch) + .notice {
+  bottom: 162px;
+  padding: 9px 14px;
+}
+@media (max-height: 760px) {
+  .game-shell:has(.layer-switch) + .notice {
+    bottom: 120px;
+  }
+}
+@media (max-width: 740px) and (min-height: 560px), (max-width: 539px) {
+  .game-shell:has(.layer-switch) + .notice {
+    bottom: calc(252px + env(safe-area-inset-bottom));
+    font-size: 12px;
+  }
+}
+@supports (bottom: anchor(top)) {
+  .game-shell:has(.layer-switch) + .notice {
+    position-anchor: --campus-controls;
+    left: anchor(center);
+    bottom: calc(anchor(top) + 8px);
+    max-width: min(80vw, 560px);
+  }
+}
+.game-shell:has(.signal-detail) + .notice:not(.failed) {
+  visibility: hidden;
+}

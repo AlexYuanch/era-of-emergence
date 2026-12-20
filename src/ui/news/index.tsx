@@ -1,3 +1,5 @@
+import { Applications } from './Applications'
+import { Unlocks } from './Unlocks'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { history, type Milestone } from '../../history'
@@ -11,6 +13,7 @@ import {
   events,
   frontier,
   impactNames,
+  topicNames,
 } from '../../game/world'
 import { outlook, finance } from '../../game/business'
 import { decimal, FINAL_TURN, when, year, yuan } from '../../game/format'
@@ -19,6 +22,9 @@ import type { PanelProps } from '../contracts'
 import { valuationMarks, marketMarks } from '../../finance'
 import { labels, tr } from '../../i18n'
 import { localizeEvent } from '../../i18n/history'
+import { timelineOf } from '../../history/paths'
+import { matchesCategory } from '../../history/atlas'
+import { Atlas } from './Atlas'
 import { Response } from './Response'
 import './news.css'
 
@@ -27,7 +33,7 @@ const kinds = labels(
   { model: 'Model', research: 'Research', policy: 'Policy', industry: 'Industry' },
 )
 type Track = () => void
-type FeedProps = PanelProps & { active: Milestone[]; track?: Track }
+type FeedProps = PanelProps & { active: Milestone[]; track?: Track; traceTheme?: (id: string) => void }
 type HeadlineProps = FeedProps & { item: Milestone; expanded?: boolean; focus?: boolean }
 
 function Headline(props: HeadlineProps) {
@@ -35,12 +41,16 @@ function Headline(props: HeadlineProps) {
   const [visible, setVisible] = useState(!!expanded)
   const article = useRef<HTMLElement>(null)
   useEffect(() => {
-    if (focus)
+    if (!focus) return
+    // The parent opens the dialog and resets its scroll position after mount.
+    const frame = requestAnimationFrame(() => {
       article.current?.scrollIntoView({
-        block: window.matchMedia('(max-width:830px)').matches ? 'center' : 'nearest',
+        block: window.matchMedia('(max-height:540px)').matches ? 'start' : 'center',
       })
+    })
+    return () => cancelAnimationFrame(frame)
   }, [focus])
-  const current = item.turn === s.turn ? active.find(e => e.impact === item.impact) : undefined
+  const current = !item.topic && item.turn === s.turn ? active.find(e => e.impact === item.impact) : undefined
   const applies = current?.id === item.id
   return (
     <article ref={article} className="headline">
@@ -54,8 +64,14 @@ function Headline(props: HeadlineProps) {
         <span className="headline-content">
           <b>{alias(item.title)}</b>
           <em className={applies ? 'accent' : ''}>
-            {tr(item.strength + ' 级', 'Level ' + item.strength)} ·{' '}
-            {applies ? effectText(item, s) : impactNames[item.impact]}
+            {item.topic ? (
+              topicNames[item.topic]
+            ) : (
+              <>
+                {tr(item.strength + ' 级', 'Level ' + item.strength)} ·{' '}
+                {applies ? effectText(item, s) : impactNames[item.impact]}
+              </>
+            )}
             {current && !applies && tr(' · 不叠加', ' · No stacking')}
           </em>
         </span>
@@ -77,6 +93,12 @@ function Headline(props: HeadlineProps) {
             {track && item.turn <= s.turn && (
               <Link onClick={track}>{tr('查看厂商轨迹', 'Rival history')}</Link>
             )}
+            {item.turn <= s.turn && <Applications open={props.open} id={item.id} />}
+            {item.turn <= s.turn && props.traceTheme && timelineOf(item.id) && (
+              <Link onClick={() => props.traceTheme?.(item.id)}>
+                <span data-evolution={item.id}>{tr('技术演进', 'Evolution')}</span>
+              </Link>
+            )}
             <Source url={item.url}>{tr('公开来源', 'Source')}</Source>
           </div>
         </div>
@@ -96,7 +118,7 @@ function Archive(props: ArchiveProps) {
   const cutoff = all ? FINAL_TURN : s.turn
   const available = history.filter(x => x.turn <= cutoff)
   const items = available
-    .filter(x => (!epoch || year(x.turn) === epoch) && (!kind || x.kind === kind) && archiveMatch(x, query))
+    .filter(x => (!epoch || year(x.turn) === epoch) && matchesCategory(x, kind) && archiveMatch(x, query))
     .reverse()
   return (
     <div className="pad stack">
@@ -134,7 +156,7 @@ function Archive(props: ArchiveProps) {
           }}
           options={[
             ['', tr('全部类别', 'All categories')],
-            ...Object.entries(kinds).map(([k, t]) => [k, t] as const),
+            ...Object.entries({ ...kinds, ...topicNames }).map(([k, t]) => [k, t] as const),
           ]}
         />
       </div>
@@ -178,12 +200,10 @@ function Archive(props: ArchiveProps) {
       )}
       <p className="dim">
         {tr(
-          '收录至 ' +
-            available.at(-1)?.date +
-            '。展开标题查看发布、论文、研究预览和产品更新的原始链接。游戏内使用化名。',
+          '收录至 ' + available.at(-1)?.date + '。点开标题查看来源，史实图谱显示原名。',
           'Records through ' +
             available.at(-1)?.date +
-            '. Expand a headline for the original release, paper, preview or update. Names are fictionalized.',
+            '. Expand for sources. The History map shows original names.',
         )}
       </p>
     </div>
@@ -303,12 +323,28 @@ function Rivals(props: RivalProps) {
 }
 
 export default function News(p: PanelProps) {
-  const { game: s, open } = p
-  const [tab, setTab] = useState<'quarter' | 'rivals' | 'archive'>('quarter')
+  const { section, game: s, open } = p
+  const [tab, setTab] = useState<'quarter' | 'rivals' | 'archive' | 'atlas'>(
+    section === 'atlas' ? 'atlas' : 'quarter',
+  )
   const [selection, setSelection] = useState({ actor: '', id: '' })
-  const [pinned, setPinned] = useState({ id: '', count: 0 })
+  const [pinned, setPinned] = useState({
+    id: section?.startsWith('story:') ? section.slice(6) : '',
+    count: 0,
+  })
+  const [origin, setOrigin] = useState<string>()
+  const traceTheme = (id: string) => {
+    setOrigin(id)
+    setTab('atlas')
+  }
   const active = activeEvents(s.turn)
   const all = events(s.turn)
+  const fresh = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (section !== 'unlocks' || tab !== 'quarter') return
+    const frame = requestAnimationFrame(() => fresh.current?.scrollIntoView({ block: 'center' }))
+    return () => cancelAnimationFrame(frame)
+  }, [section, tab])
   const ranked = competitors(s.turn, s.expert)
   const trackFor = (id: string) => {
     const rival = ranked.find(r => r.records.some(e => e.id === id))
@@ -325,14 +361,20 @@ export default function News(p: PanelProps) {
       <Tabs
         label={tr('行业情报', 'Timeline')}
         value={tab}
-        onChange={setTab}
+        onChange={tab => {
+          setOrigin(undefined)
+          setTab(tab)
+        }}
         options={[
           ['quarter', tr('本季动态', 'This quarter')],
           ['rivals', tr('对手轨迹', 'Rivals')],
           ['archive', tr('历史档案', 'Archive')],
+          ['atlas', <span data-testid="history-map">{tr('史实图谱', 'History map')}</span>],
         ]}
       />
-      {tab === 'rivals' ? (
+      {tab === 'atlas' ? (
+        <Atlas {...p} origin={origin} />
+      ) : tab === 'rivals' ? (
         <Rivals
           {...p}
           active={active}
@@ -342,7 +384,7 @@ export default function News(p: PanelProps) {
           select={actor => setSelection({ actor, id: '' })}
         />
       ) : tab === 'archive' ? (
-        <Archive {...p} active={active} trackFor={trackFor} />
+        <Archive {...p} traceTheme={traceTheme} active={active} trackFor={trackFor} />
       ) : (
         <div className="spread">
           <section className="stack">
@@ -357,6 +399,7 @@ export default function News(p: PanelProps) {
                   item={item}
                   key={item.id + pinned.count}
                   active={active}
+                  traceTheme={traceTheme}
                   track={trackFor(item.id)}
                   expanded={pinned.id ? pinned.id === item.id : i === 0}
                   focus={pinned.id === item.id}
@@ -369,6 +412,9 @@ export default function News(p: PanelProps) {
               {tr('对经营的影响', 'Business impact')}
               <small>{tr('本季模拟', 'Simulation')}</small>
             </h3>
+            <div ref={fresh} className="unlock-anchor">
+              <Unlocks game={s} open={open} />
+            </div>
             <div className="grid2">
               <KeyStat
                 label={tr('市场能力门槛', 'Market bar')}
@@ -417,8 +463,8 @@ export default function News(p: PanelProps) {
             <div className="bottom">
               <Hint>
                 {tr(
-                  '厂商与模型使用化名，日期和技术要点可查原文。量化冲击仅用于游戏。',
-                  'Companies and models use aliases. Sources document dates and techniques. Effects are simulated.',
+                  '经营界面使用化名。史实图谱可对照原名和原文。冲击数值为模拟。',
+                  'For real names and sources, open the History map. Business effects are simulated.',
                 )}
               </Hint>
             </div>

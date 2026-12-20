@@ -1,0 +1,121 @@
+.campus-motion {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  color: var(--accent);
+}
+.campus-motion[data-paused='true'] * {
+  animation-play-state: paused !important;
+}
+.tower-signal,
+.tower-light,
+.training-layer,
+.service-ring,
+.service-token {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tower-signal {
+    animation: tower-sweep 4.2s ease-out infinite;
+  }
+  .tower-light {
+    animation: radio-light 2.1s ease infinite;
+  }
+  .machine-fan {
+    animation: fan-spin 1.2s linear infinite;
+  }
+  .machine-led {
+    animation: radio-light 1.8s steps(3) infinite;
+  }
+  .data-pulse {
+    animation: chip-flow 2.8s linear infinite;
+  }
+  .data-fast .data-pulse {
+    animation-duration: 1.65s;
+  }
+  .training-layer {
+    animation: stack-weights 2s ease-out infinite;
+  }
+  .service-ring {
+    animation: tower-sweep 2.7s ease-out infinite;
+  }
+  .service-token {
+    animation: tokens-rise 2.16s ease-out infinite;
+  }
+  .map-pin.hot-pin > i {
+    animation: campus-hot 2.6s ease-out infinite;
+  }
+}
+@keyframes campus-hot {
+  0%,
+  20% {
+    box-shadow: 0 0 0 0 #fa652c55;
+  }
+  60%,
+  100% {
+    box-shadow: 0 0 0 6px #fa652c00;
+  }
+}
+@keyframes tower-sweep {
+  0% {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  10% {
+    opacity: 0.85;
+  }
+  48%,
+  100% {
+    opacity: 0;
+    transform: scale(2.7);
+  }
+}
+@keyframes radio-light {
+  0%,
+  60%,
+  100% {
+    opacity: 0.15;
+  }
+  40% {
+    opacity: 0.95;
+  }
+}
+@keyframes fan-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes chip-flow {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+@keyframes stack-weights {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.84;
+  }
+  90%,
+  100% {
+    opacity: 0;
+    transform: translateY(-22px);
+  }
+}
+@keyframes tokens-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(1px);
+  }
+  18%,
+  53% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-30px);
+  }
+}

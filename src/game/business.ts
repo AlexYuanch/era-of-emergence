@@ -1,6 +1,9 @@
+import { trialEffects } from './trials'
+import { missionOutcome } from './missions'
+import { facilityStats } from './facility'
 import { tr } from '../i18n'
 import { financeView, type FinanceInput } from '../finance'
-import { estimate, quote, serve, type Lab } from '../lab'
+import { estimate, quote, serve, ACCELERATORS, type Lab } from '../lab'
 import { siteLevel } from './sites'
 import { cap, decimal, moneyRound } from './format'
 import { effects, frontier, liveModel, marketSize } from './world'
@@ -18,12 +21,14 @@ export function labOf(s: Game, fleet = s.fleet): Lab {
 export function unitPrice(s: Game, fleet = s.fleet) {
   const q = quote(labOf(s, fleet))
   const alliance = s.age.charter === 'infrastructure' ? 0.85 : 1
-  const tariff = effects(s).tariff * alliance
+  const family = ACCELERATORS.find(g => g.id === fleet.gpu)?.family
+  const tariff = (family === 'NPU' ? 1 : effects(s).tariff) * alliance
+  const power = facilityStats(s, fleet).powerFactor
   return {
     purchase: Math.round(q.purchase * tariff),
     rental: Math.round(q.rental * tariff),
-    fullPower: Math.round(q.fullPower * alliance),
-    idlePower: Math.round(q.idlePower * alliance),
+    fullPower: Math.round(q.fullPower * alliance * power),
+    idlePower: Math.round(q.idlePower * alliance * power),
   }
 }
 export function fleetBook(s: Game) {
@@ -37,7 +42,12 @@ export function exchange(s: Game, next: Fleet) {
   const pay = next.cloud ? 0 : unitPrice(s, { ...next, count: next.count - reuse }).purchase
   const refund = old.count ? Math.floor((fleetBook(s) * (old.count - reuse)) / old.count) : 0
   const rental = next.cloud ? unitPrice(s, next).rental : 0
-  return { pay, refund, reuse, cost: pay - refund, rental }
+  const family = (f: Fleet) => ACCELERATORS.find(g => g.id === f.gpu)?.family ?? 'GPU'
+  const migration =
+    next.count > 0 && old.count > 0 && family(old) !== family(next)
+      ? Math.round(8000 + Math.min(next.count, 4096) * 750)
+      : 0
+  return { pay, refund, reuse, migration, cost: pay + migration - refund, rental }
 }
 export function financialInput(s: Game): FinanceInput {
   return {
@@ -105,13 +115,28 @@ export function trainingStatus(s: Game, fleet = s.fleet) {
   const workload =
     job.workTokens === undefined
       ? job.model
-      : { ...job.model, tokens: job.workTokens, data: 'curated' as const }
+      : { ...job.model, tokens: job.workTokens, data: 'curated' as const, source: undefined }
   const e = estimate({ ...labOf(s, fleet), tech: job.model.tech }, workload)
-  const speed = e.progress * (s.focus === 'systems' ? 1.3 : 1) * (1 + 0.06 * siteLevel(s, 'science', 1))
+  const site = facilityStats(s, fleet, workload)
+  const speed =
+    e.progress *
+    trialEffects(s, fleet).training *
+    site.network *
+    site.io *
+    site.dispatch *
+    (s.focus === 'systems' ? 1.3 : 1) *
+    (1 + 0.06 * siteLevel(s, 'science', 1))
   const remaining = 1 - job.progress
-  const load = speed > 0 ? Math.min(s.allocation, remaining / speed) : 0
+  const load = speed > 0 ? Math.min(s.allocation, 1 - s.pilotLoad, remaining / speed) : 0
   const delta = Math.min(remaining, speed * load)
-  return { e, speed, load, delta, left: delta > 0 ? Math.ceil(remaining / delta - 1e-9) : Infinity }
+  // Routing boosts and a pilot reservation expire at settlement. Forecast the rest
+  // with today's allocation, team and facilities, without assuming another solve.
+  const laterSpeed = speed / site.dispatch
+  const after = Math.max(0, remaining - delta)
+  const laterLoad = laterSpeed > 0 ? after / laterSpeed : Infinity
+  const left = delta > 0 ? 1 + Math.ceil(laterLoad / s.allocation - 1e-9) : Infinity
+  const days = 90 * (load + laterLoad)
+  return { e, speed, load, delta, left, days }
 }
 
 export const plans: Record<
@@ -163,6 +188,7 @@ export const plans: Record<
 }
 /** 每季采用同一套预测与结算逻辑，先训练再用余量推理。 */
 export function outlook(s: Game) {
+  const trial = trialEffects(s)
   const fx = effects(s)
   const m = liveModel(s)
   const training = trainingStatus(s)
@@ -195,7 +221,7 @@ export function outlook(s: Game) {
     (s.age.charter === 'community' ? 1.25 : 1) *
     s.demandBonus *
     (open ? 1 + 0.04 * siteLevel(s, 'ecosystem', 0) : 1)
-  const reach = m ? Math.round(pool * fx.demand * (open ? fx.open : fx.closed) * promo) : 0
+  const reach = m ? Math.round(pool * trial.demand * fx.demand * (open ? fx.open : fx.closed) * promo) : 0
   // 迁移从上一季度真实付费的群体起算，不能在季中反复切换并复制客户。
   const moved = s.settledChannel !== null && s.settledChannel !== s.channel
   const migration = !moved
@@ -213,8 +239,14 @@ export function outlook(s: Game) {
   const returning = Math.round(s.users * retention)
   const demand = m ? Math.min(market, Math.round(Math.max(0, returning + reach * (open ? 0.51 : 0.39)))) : 0
   const perUser = Math.round(product.tokens * (0.35 + (0.65 * s.turn) / 38))
-  const free = 1 - (training?.load ?? 0)
-  const servingFactor = (s.focus === 'systems' ? 1.2 : 1) * (1 + 0.06 * siteLevel(s, 'ecosystem', 1))
+  const free = Math.max(0, 1 - s.pilotLoad - (training?.load ?? 0))
+  const facility = facilityStats(s)
+  const servingFactor =
+    trial.serving *
+    facility.network *
+    facility.dispatch *
+    (s.focus === 'systems' ? 1.2 : 1) *
+    (1 + 0.06 * siteLevel(s, 'ecosystem', 1))
   const servingTPS = (serving?.tps ?? 0) * servingFactor
   const fullCapacity = (serving?.capacity ?? 0) * servingFactor
   const limit = Math.floor((fullCapacity * free) / perUser)
@@ -222,13 +254,16 @@ export function outlook(s: Game) {
   const sla = demand ? users / demand : 1
   const load = fullCapacity > 0 ? (users * perUser) / fullCapacity : 0
   const utilization = cap(load + 1 - free, 0, 1)
-  const rate = decimal(product.rate * s.pricing * fx.price * (0.54 + (0.46 * (m?.quality ?? 0)) / 100), 2)
+  const rate = decimal(
+    product.rate * trial.price * s.pricing * fx.price * (0.54 + (0.46 * (m?.quality ?? 0)) / 100),
+    2,
+  )
   const income = Math.round(users * rate)
   const q = unitPrice(s)
   const perMillion = fullCapacity ? ((s.fleet.cloud ? q.rental : q.fullPower) * 1e6) / fullCapacity : 0
-  const compute = s.fleet.cloud
-    ? q.rental
-    : Math.round(q.idlePower + (q.fullPower - q.idlePower) * utilization)
+  const compute =
+    facility.rent +
+    (s.fleet.cloud ? q.rental : Math.round(q.idlePower + (q.fullPower - q.idlePower) * utilization))
   const wages = payTeam(s)
   const office = overhead(s)
   const interest = finance(s).interest
@@ -237,10 +272,13 @@ export function outlook(s: Game) {
   )
   const expenses = wages + office + compute + interest + delivery
   const net = income - expenses
-  const cashEnd = moneyRound(s.cash + net)
+  const medal = missionOutcome(s, { users, sla, income, training })
+  const settlement = net + (medal?.cash ?? 0)
+  const cashEnd = moneyRound(s.cash + settlement)
+  const pointGain = researchGain(s) + (medal?.points ?? 0)
   const margin = income > 0 ? cap((income - compute - delivery) / income, -1, 1) : 0
   const adequate = m && m.safety >= 30 + s.turn * 1.07
-  const trustChange = !m
+  const serviceTrust = !m
     ? 0
     : Math.round(
         (sla > 0.95 && users > 0 ? 2 : sla < 0.85 ? -5 : 0) +
@@ -251,6 +289,7 @@ export function outlook(s: Game) {
           (open && users > 0 ? 1 : 0) -
           (fx.compliance > 0.02 && !adequate ? 3 : 0),
       )
+  const trustChange = serviceTrust + (medal?.trust ?? 0)
   const feedback = !m
     ? tr(
         '还没有对外服务。完成训练后，到产品中心选择发布方式。',
@@ -313,6 +352,7 @@ export function outlook(s: Game) {
     retention,
     returning,
     servingTPS,
+    trial,
     perMillion,
     demand,
     users,
@@ -325,11 +365,15 @@ export function outlook(s: Game) {
     income,
     wages,
     compute,
+    facility,
     delivery,
     office,
     interest,
     expenses,
     net,
+    settlement,
+    medal,
+    pointGain,
     cashEnd,
     margin,
     trustChange,

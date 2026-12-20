@@ -7,8 +7,8 @@ One turn is a calendar quarter. Turn 1 begins in 2017 Q2. The first turn, like a
 ## Plan a quarter
 
 1. Read the briefing and the current industry events. A pending business decision or an age policy blocks settlement, but you can inspect the campus and plan first.
-2. Use action points for hardware, research, pretraining, post-training, hiring, a launch or price change, equity financing, a project, marketing or an audit. Each costs 1 AP. Event costs are shown separately. Changing team focus or training allocation, trading and managing loans do not spend AP.
-3. Use the forecast to check cash, the training finish date and live capacity. A model finishing this quarter first becomes available to launch **next quarter**.
+2. Use action points for hardware, facility upgrades, research, activating a trial, pretraining, distillation, post-training, hiring, a launch or price change, equity financing, a project, marketing or an audit. Each costs 1 AP. Event costs are shown separately. Changing team focus or training allocation, trading and managing loans do not spend AP.
+3. Use the forecast to check cash, the training finish date and live capacity. Ordinary runs finish at settlement and can launch **next quarter**. A small first-turn run may qualify for the campus pilot.
 4. Review the end-of-quarter dialog and confirm. Unused AP expires. The current quarter’s changes can be undone up to this point.
 
 The [state transition](../src/game/engine.ts) is shared by the browser, replay and tests. Settlement uses the same [operating forecast](../src/game/business.ts) as the interface. Costs paid when you act are already deducted from available cash. The quarterly ledger reconciles as follows.
@@ -21,7 +21,17 @@ closing cash = opening cash + quarterly profit + capital flow
 
 Payroll, office, compute, delivery, compliance and interest are due at settlement. Capital flow accounts for hardware, funding, debt and securities transactions. Negative closing cash triggers bankruptcy before a victory check. Holdings are never liquidated automatically.
 
+### Fast start and operating choices
+
+- [Quick start](../src/game/opening.ts) bundles three ordinary actions and the one-time ¥9,000 pilot slot. It can be undone as a unit. A manual run must have at most 160M parameters, finish within the quarter and use at most 25% of the cluster. The launch still reserves its actual compute time.
+- Operations (`V`) uses the settlement forecast. Model evaluation (`E`) lets each version take a three-question check once, up to one version a quarter. The seed and version determine the questions. Success adds RP and a perfect test adds Trust.
+- The [contract schedule](../src/game/missions.ts) has 13 windows with two offers each. A contract due this quarter includes work completed at settlement. Cash rewards count toward cash flow and profit, outside service revenue. Expiry costs 3 Trust.
+- The [data center](../src/game/facility.ts) charges for overflow storage and power. Connecting its routing board boosts training and inference speed by 12% for this quarter. The board grows from 3×3 to 4×4 in 2022 Q1.
+- Each [experiment](../src/game/experiments.ts) is available from its public date and awards 4 RP once. Record at most one per quarter. The visual examples use small teaching problems. An operating [trial](../src/game/trials.ts) affects the current forecast and pauses when its requirements lapse.
+
 ## Time a research program
+
+A fresh career defaults to historical research dates. Pioneer research permits up to eight quarters of early work at a surcharge. Public news, equipment, datasets, experiments and trials keep their own dates in both modes.
 
 | Age | Turns | Dates |
 | --- | --- | --- |
@@ -44,9 +54,13 @@ Starting in the Scaling Age, choose one policy for the age. A university partner
 
 ## Read the timeline
 
-The [source records](../src/history/index.ts) and their [English text](../src/i18n/history.en.ts) describe the same 163 events, with original dates and source URLs. Companies and model families are aliased for play. The rival paths follow a fixed historical schedule. A [separate simulation](../src/game/world.ts) computes the effects on you. A later release does not move if you invent the same technology early.
+The [source records](../src/history/index.ts) and their [English text](../src/i18n/history.en.ts) describe the same 335 events, with original dates and source URLs. Companies and model families are aliased for play. The rival paths follow a fixed historical schedule. A [separate simulation](../src/game/world.ts) computes the effects on you. A later release does not move if you invent the same technology early.
 
-Within a quarter, only the strongest event in each impact category applies. The earliest date breaks an equal-strength tie. Different categories can act together. For instance, a price shock can occur alongside a larger market and tighter customer expectations. Some defenses depend on your live model and others on your research or an audit. Read the event in **Timeline** before spending scarce AP. [Source notes and examples](history.md) explain the distinction.
+The original 163 market events determine automatic shocks. The other 172 records inform choices and unlocks. Within a quarter, only the strongest market event in each impact category applies. The earliest date breaks an equal-strength tie. Different categories can act together. For instance, a price shock can occur alongside a larger market and tighter customer expectations. Some defenses depend on your live model and others on your research or an audit. Read the event in **Timeline** before spending scarce AP. [Source notes and examples](history.md) explain the distinction.
+
+In **History map → Evolution**, [20 timelines](../src/history/paths.ts) arrange 227 records by public date. Timeline order does not imply research dependencies. Compare in-game memory or bandwidth within each chip family. A product announcement can precede its purchase window. The [orange checks](../src/game/footprints.ts) come from this career’s actual actions, recomputed on undo or replay. Previewing a later event never grants access to it.
+
+[![Chip generation chart and in-game adoption](screenshots/evolution-en.webp)](screenshots/evolution-en.webp)
 
 ## Equity, debt and the closing benchmark
 
@@ -75,7 +89,7 @@ Each site becomes permanent when its project starts. Bonuses begin after the fir
 
 ## Reproduce a game
 
-A [save file](../src/game/save.ts) contains its format, seed, company, difficulty and ordered actions. A loader validates the input and replays commands from the beginning. The file does not grant arbitrary money, scores or technologies. Local autosave, three manual slots and the previous game live in browser storage. Export a JSON file to transfer a campaign. Browser restrictions on local files can affect persistence.
+A [save file](../src/game/save.ts) contains its format, seed, company, difficulty, research calendar, expansion marker and ordered actions. Old files without the marker preserve their original research policy and replay recorded quarters before additional operating costs and decisions take effect. A loader validates the input and replays commands from the beginning. The file does not grant arbitrary money, scores or technologies. Local autosave, three manual slots and the previous game live in browser storage. Export a JSON file to transfer a campaign. Browser restrictions on local files can affect persistence.
 
 The history view can branch at the opening of a previously settled quarter. Branching saves the completed session as the previous game when local storage is available. Export any game you want to keep permanently. The interface language is a separate preference.
 
@@ -89,10 +103,24 @@ npm run build
 npm run standalone
 npx playwright install chromium
 npm run smoke
+npm run test:expansion
 GAME_URL="file://$PWD/dist/era-of-emergence.html" npm run smoke
 ```
 
-The [playbook](../scripts/playbook.ts) uses legal game actions. The stress run plays six fixed strategies over 80 seeds at two difficulties, alternating sites. Its results measure those policies. Human win rates have not been measured. Browser checks include a full 39-turn click-through and final-quarter settlements from replayed saves. Regenerate dependency notices with `npm run notices` when updating runtime libraries.
+The [playbook](../scripts/playbook.ts) uses legal game actions. The stress run plays six fixed strategies over 80 seeds at two difficulties in both research calendars, alternating sites (1,920 campaigns). Its results measure those policies. Human win rates have not been measured. Browser checks include a full 39-turn click-through and final-quarter settlements from replayed saves. Regenerate dependency notices with `npm run notices` when updating runtime libraries.
+
+The expansion browser suite covers first-turn launches, mobile layouts, both routing boards, the 20 historical timelines, equipment and corpus handoffs, a two-quarter legal dispute, all 15 experiments, distillation and replay. After `npm run build` and `npm run standalone`, you can repeat it on all three Playwright engines. Each test uses an isolated browser profile. On macOS, Firefox also gets a temporary application data directory, as described in [Mozilla bug 2060476](https://bugzilla.mozilla.org/show_bug.cgi?id=2060476).
+
+```sh
+npx playwright install chromium webkit firefox
+for browser in chromium webkit firefox
+do
+  GAME_BROWSER="$browser" npm run test:expansion
+  GAME_BROWSER="$browser" GAME_URL="file://$PWD/dist/era-of-emergence.html" npm run test:expansion
+done
+```
+
+The reference run with the fixed valuation strategy won on 80/80 seeds in Standard and 9/80 in Market challenge with historical research. With early research the same counts were 80/80 and 18/80. These are reproducibility checks for the scripted policies.
 
 ### Campus artwork
 

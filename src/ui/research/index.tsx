@@ -1,3 +1,5 @@
+import { evidenceFor } from '../../history/references'
+import { Source } from '../Elements'
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import {
   ArrowUpRight,
@@ -100,8 +102,9 @@ function Details({
 }) {
   const { tech, boost, catching, cost, base, known, reason, previous, next, age } = item
   const Icon = icons[item.column]
+  const reference = evidenceFor(tech.id)
   const lead = tech.turn - game.turn
-  const future = lead > 8
+  const future = lead > (game.historical ? 0 : 8)
   const discounted = base !== cost
   const name = alias(tech.name)
   const priceNote =
@@ -148,6 +151,13 @@ function Details({
         </span>
       </div>
       <p className="eoe-rd-benefit">{alias(tech.summary)}</p>
+      {reference && tech.turn <= game.turn && (
+        <div className="rd-source">
+          <Source url={reference.url}>
+            {tr('公开资料', 'Source')} · {reference.date}
+          </Source>
+        </div>
+      )}
 
       {!known && (
         <div className="eoe-rd-cost">
@@ -168,10 +178,12 @@ function Details({
           </div>
           {future && (
             <span className="eoe-rd-lead">
-              {tr(
-                '最多超前 8 季，每提前一季加价 15%',
-                'Research up to 8 quarters early for +15% per quarter.',
-              )}
+              {game.historical
+                ? tr('史实研发 · 参考季度解锁', 'Historical · unlocks in the reference quarter')
+                : tr(
+                    '最多超前 8 季，每提前一季加价 15%',
+                    'Research up to 8 quarters early for +15% per quarter.',
+                  )}
             </span>
           )}
           {boost && (
@@ -253,10 +265,18 @@ function Details({
   )
 }
 
-export default function ResearchPanel({ game, dispatch, open }: PanelProps) {
+export default function ResearchPanel({ game, dispatch, open, section }: PanelProps) {
   const items = nodes.map(node => describe(game, node))
   const available = items.filter(t => !t.reason)
-  const [id, setId] = useState(() => preferred(items, game.turn).tech.id)
+  const [id, setId] = useState(
+    () =>
+      items.find(t => section === 'tech:' + t.tech.id)?.tech.id ??
+      (!game.turn && !game.tech.length
+        ? game.historical
+          ? 'bpe'
+          : 'causal'
+        : preferred(items, game.turn).tech.id),
+  )
   const selected = items.find(t => t.tech.id === id)!
   const pair = selected.column < 2 ? 0 : 2
   const route = routeTo(id)
@@ -383,6 +403,10 @@ export default function ResearchPanel({ game, dispatch, open }: PanelProps) {
             <span style={{ width: `${(learned / items.length) * 100}%` }} />
           </div>
         </div>
+        <button className="rd-trials" data-testid="open-trials" onClick={() => open('trials')}>
+          {tr('技术试点', 'Trials')}
+          <ArrowUpRight size={15} />
+        </button>
         <button
           type="button"
           className="eoe-rd-locate"
@@ -458,9 +482,9 @@ export default function ResearchPanel({ game, dispatch, open }: PanelProps) {
                     .filter(t => t.column === start || t.column === start + 1)
                     .map(item => {
                       const { tech, x, y, status, cost, known, boost } = item
-                      const future = tech.turn > game.turn + 8
+                      const future = tech.turn > game.turn + (game.historical ? 0 : 8)
                       const hint = future
-                        ? tr('最早 ', 'From ') + when(tech.turn - 8)
+                        ? tr('最早 ', 'From ') + when(tech.turn - (game.historical ? 0 : 8))
                         : cost + tr(' 点', ' RP')
                       const name = alias(tech.name)
                       return (

@@ -89,7 +89,7 @@ test('科技树双语 · 四种样式键稳定，禁用原因和状态切换，�
     assert.equal(act(game, research).game, game)
     const entries = [
       describe(start, node('checkpoint')),
-      describe(start, node('pipeline')),
+      describe({ ...start, turn: node('pipeline').tech.turn }, node('pipeline')),
       describe(game, node('bpe')),
       describe(game, node('checkpoint')),
     ]
